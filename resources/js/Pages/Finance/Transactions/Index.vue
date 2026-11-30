@@ -446,7 +446,7 @@ const groupedByDay = computed(() => {
 
         <div class="py-12">
             <div class="mx-auto max-w-6xl space-y-6 sm:px-6 lg:px-8">
-                <div class="space-y-4 rounded-lg bg-white p-5 shadow">
+                <div class="space-y-4 rounded-2xl bg-white p-5 border border-gray-200">
                     <!-- Período -->
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-1">
@@ -492,7 +492,7 @@ const groupedByDay = computed(() => {
                     <!-- Busca + tipo -->
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                         <TextInput v-model="filters.q" type="search" placeholder="Buscar pela descrição…" class="block w-full sm:max-w-xs" />
-                        <div class="flex flex-wrap gap-1 rounded-lg bg-gray-100 p-1">
+                        <div class="flex flex-wrap gap-1 rounded-2xl bg-gray-100 p-1">
                             <button
                                 v-for="option in kindOptions"
                                 :key="option.value"
@@ -500,7 +500,7 @@ const groupedByDay = computed(() => {
                                 class="rounded-md px-3 py-1.5 text-sm transition"
                                 :class="
                                     filters.kind === option.value
-                                        ? 'bg-white font-medium text-gray-900 shadow-sm'
+                                        ? 'bg-white font-medium text-gray-900 border border-gray-200'
                                         : 'text-gray-600 hover:text-gray-900'
                                 "
                                 @click="setKind(option.value)"
@@ -613,7 +613,7 @@ const groupedByDay = computed(() => {
                     </details>
                 </div>
 
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <div v-if="transactions.data.length > 0" class="flex items-center gap-2 border-b bg-gray-50 px-4 py-2 sm:px-6">
                         <Checkbox :checked="allChecked" @update:checked="toggleCheckAll" />
                         <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Marcar todas</span>

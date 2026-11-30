@@ -67,7 +67,7 @@ function destroy(institution) {
                     <PrimaryButton @click="openCreate">Nova instituição</PrimaryButton>
                 </div>
 
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <ul class="divide-y divide-gray-200">
                         <li
                             v-for="institution in institutions"

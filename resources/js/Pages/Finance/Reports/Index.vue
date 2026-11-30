@@ -151,7 +151,7 @@ function openCategory(row) {
 
         <div class="py-12">
             <div class="mx-auto max-w-5xl space-y-6 sm:px-6 lg:px-8">
-                <div class="flex flex-wrap gap-2 rounded-lg bg-white p-2 shadow">
+                <div class="flex flex-wrap gap-2 rounded-2xl bg-white p-2 border border-gray-200">
                     <button
                         v-for="v in views"
                         :key="v.key"
@@ -168,7 +168,7 @@ function openCategory(row) {
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 gap-4 rounded-lg bg-white p-5 shadow sm:grid-cols-3 lg:grid-cols-5">
+                <div class="grid grid-cols-1 gap-4 rounded-2xl bg-white p-5 border border-gray-200 sm:grid-cols-3 lg:grid-cols-5">
                     <div>
                         <label class="text-xs font-medium text-gray-500">Pessoa</label>
                         <SelectInput v-model="filters.person_id" class="mt-1 block w-full" @change="applyFilters">
@@ -207,7 +207,7 @@ function openCategory(row) {
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <button
                         type="button"
-                        class="rounded-lg bg-white p-5 text-left shadow hover:bg-gray-50"
+                        class="rounded-2xl bg-white p-5 text-left border border-gray-200 hover:bg-gray-50"
                         @click="openTotals('income')"
                     >
                         <p class="text-sm text-gray-500">Entradas no período</p>
@@ -215,13 +215,13 @@ function openCategory(row) {
                     </button>
                     <button
                         type="button"
-                        class="rounded-lg bg-white p-5 text-left shadow hover:bg-gray-50"
+                        class="rounded-2xl bg-white p-5 text-left border border-gray-200 hover:bg-gray-50"
                         @click="openTotals('expense')"
                     >
                         <p class="text-sm text-gray-500">Saídas no período</p>
                         <p class="mt-1 text-2xl font-semibold text-red-600">{{ formatMoney(totals.expense) }}</p>
                     </button>
-                    <div class="rounded-lg bg-white p-5 shadow">
+                    <div class="rounded-2xl bg-white p-5 border border-gray-200">
                         <p class="text-sm text-gray-500">Saldo do período</p>
                         <p class="mt-1 text-2xl font-semibold" :class="balance < 0 ? 'text-red-600' : 'text-gray-900'">
                             {{ formatMoney(balance) }}
@@ -229,7 +229,7 @@ function openCategory(row) {
                     </div>
                 </div>
 
-                <div class="rounded-lg bg-white p-5 shadow">
+                <div class="rounded-2xl bg-white p-5 border border-gray-200">
                     <h3 class="font-medium text-gray-900">Entradas x Saídas por mês</h3>
 
                     <div v-if="monthly.length > 0" class="mt-6 flex items-end gap-4 overflow-x-auto pb-2">
@@ -297,7 +297,7 @@ function openCategory(row) {
                     </div>
                 </div>
 
-                <div class="rounded-lg bg-white p-5 shadow">
+                <div class="rounded-2xl bg-white p-5 border border-gray-200">
                     <h3 class="font-medium text-gray-900">Gastos por categoria</h3>
 
                     <div v-if="categoryBreakdown.length > 0" class="mt-4 space-y-3">
@@ -326,7 +326,7 @@ function openCategory(row) {
                     <p v-else class="mt-4 text-sm text-gray-500">Nenhuma despesa no período selecionado.</p>
                 </div>
 
-                <div v-if="filters.view !== 'overview'" class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div v-if="filters.view !== 'overview'" class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <div class="border-b px-4 py-3 sm:px-6">
                         <h3 class="font-medium text-gray-900">
                             {{ filters.view === 'credit_card' ? 'Cartões de crédito' : 'Contas de investimento' }}

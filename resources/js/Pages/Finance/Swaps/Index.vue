@@ -180,7 +180,7 @@ function submit() {
                     <div
                         v-for="bank in banks"
                         :key="bank.label"
-                        class="overflow-hidden rounded-lg bg-white shadow"
+                        class="overflow-hidden rounded-2xl bg-white border border-gray-200"
                     >
                         <div
                             class="flex items-center gap-2 px-4 py-1"
@@ -219,7 +219,7 @@ function submit() {
 
                 <div aria-hidden="true" style="height: 32px"></div>
 
-                <div class="overflow-hidden rounded-lg bg-white shadow">
+                <div class="overflow-hidden rounded-2xl bg-white border border-gray-200">
                     <h3 class="border-b px-4 py-3 font-medium text-gray-900 sm:px-6">Fazer uma troca</h3>
 
                     <form class="p-4 sm:p-6" @submit.prevent="submit">

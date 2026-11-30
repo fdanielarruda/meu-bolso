@@ -66,13 +66,13 @@ const isActive = (link) => {
 
 const linkClasses = (active) =>
     active
-        ? 'flex items-center rounded-md px-3 py-2 text-sm font-medium bg-indigo-50 text-indigo-700'
-        : 'flex items-center rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900';
+        ? 'flex items-center rounded-xl px-3 py-2 text-sm font-medium bg-indigo-50 text-indigo-700'
+        : 'flex items-center rounded-xl px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900';
 </script>
 
 <template>
     <div>
-        <div class="min-h-screen bg-gray-100 sm:flex">
+        <div class="min-h-screen bg-[#f7f8f4] sm:flex sm:h-screen sm:overflow-hidden">
             <!-- Mobile backdrop -->
             <div
                 v-show="sidebarOpen"
@@ -87,7 +87,7 @@ const linkClasses = (active) =>
             >
                 <div class="flex h-16 shrink-0 items-center justify-between px-4">
                     <Link :href="route('dashboard')" class="flex items-center">
-                        <ApplicationLogo class="block h-8 w-auto fill-current text-gray-800" />
+                        <ApplicationLogo />
                     </Link>
                     <div class="flex items-center">
                         <!-- Close on desktop (collapses sidebar) -->
@@ -175,7 +175,7 @@ const linkClasses = (active) =>
             </aside>
 
             <!-- Content column -->
-            <div class="flex min-w-0 flex-1 flex-col">
+            <div class="flex min-w-0 flex-1 flex-col sm:overflow-y-auto">
                 <!-- Mobile top bar -->
                 <div class="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-4 border-b border-gray-100 bg-white px-4 sm:hidden">
                     <button
@@ -187,7 +187,7 @@ const linkClasses = (active) =>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
-                    <ApplicationLogo class="block h-8 w-auto fill-current text-gray-800" />
+                    <ApplicationLogo />
                 </div>
 
                 <!-- Reopen button when sidebar is collapsed on desktop -->
@@ -203,13 +203,6 @@ const linkClasses = (active) =>
                         </svg>
                     </button>
                 </div>
-
-                <!-- Page Heading -->
-                <header class="bg-white shadow" v-if="$slots.header">
-                    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-                        <slot name="header" />
-                    </div>
-                </header>
 
                 <!-- Page Content -->
                 <main class="flex-1">

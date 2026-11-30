@@ -108,7 +108,7 @@ function destroy(account) {
                     <PrimaryButton @click="openCreate">Nova conta</PrimaryButton>
                 </div>
 
-                <div v-for="group in bankGroups" :key="group.bank" class="overflow-hidden rounded-lg bg-white shadow">
+                <div v-for="group in bankGroups" :key="group.bank" class="overflow-hidden rounded-2xl bg-white border border-gray-200">
                     <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3 sm:px-6">
                         <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">{{ group.bank }}</h3>
                         <span class="text-sm font-semibold" :class="group.total < 0 ? 'text-red-600' : 'text-gray-700'">
@@ -161,7 +161,7 @@ function destroy(account) {
                     </table>
                 </div>
 
-                <div v-if="accounts.length === 0" class="rounded-lg bg-white p-5 text-sm text-gray-500 shadow">
+                <div v-if="accounts.length === 0" class="rounded-2xl bg-white p-5 text-sm text-gray-500 border border-gray-200">
                     Nenhuma conta cadastrada ainda.
                 </div>
             </div>

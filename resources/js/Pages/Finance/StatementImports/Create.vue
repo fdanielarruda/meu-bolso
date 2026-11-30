@@ -55,7 +55,7 @@ function submit() {
 
         <div class="py-12">
             <div class="mx-auto max-w-2xl sm:px-6 lg:px-8">
-                <div class="bg-white p-6 shadow sm:rounded-lg">
+                <div class="bg-white p-6 border border-gray-200 sm:rounded-2xl">
                     <p class="text-sm text-gray-600">
                         Escolha o banco e envie o PDF da fatura do cartão (crédito) ou do extrato da conta (débito).
                         A OpenAI vai ler o documento e extrair os lançamentos — em faturas, as parcelas futuras de

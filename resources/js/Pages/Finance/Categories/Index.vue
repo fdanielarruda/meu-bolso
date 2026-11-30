@@ -108,7 +108,7 @@ function destroy(category) {
 
         <div class="py-12">
             <div class="mx-auto max-w-4xl space-y-6 sm:px-6 lg:px-8">
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <div class="flex items-center justify-between border-b px-4 py-3 sm:px-6">
                         <h3 class="font-medium text-gray-900">Despesas</h3>
                         <PrimaryButton @click="openCreate('expense')">Nova categoria</PrimaryButton>
@@ -136,7 +136,7 @@ function destroy(category) {
                     </ul>
                 </div>
 
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <div class="flex items-center justify-between border-b px-4 py-3 sm:px-6">
                         <h3 class="font-medium text-gray-900">Receitas</h3>
                         <PrimaryButton @click="openCreate('income')">Nova categoria</PrimaryButton>

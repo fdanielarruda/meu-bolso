@@ -143,12 +143,12 @@ function submit() {
 
         <div class="py-12">
             <div class="mx-auto max-w-6xl space-y-6 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between rounded-lg bg-white p-4 shadow">
+                <div class="flex items-center justify-between rounded-2xl bg-white p-4 border border-gray-200">
                     <div class="flex rounded-md bg-gray-100 p-1 text-sm">
                         <button
                             type="button"
                             class="rounded px-3 py-1 font-medium"
-                            :class="filters.tab === 'classify' ? 'bg-white text-gray-900 shadow' : 'text-gray-500'"
+                            :class="filters.tab === 'classify' ? 'bg-white text-gray-900 border border-gray-200' : 'text-gray-500'"
                             @click="filters.tab = 'classify'; applyFilters()"
                         >
                             Classificar
@@ -156,7 +156,7 @@ function submit() {
                         <button
                             type="button"
                             class="rounded px-3 py-1 font-medium"
-                            :class="filters.tab === 'classified' ? 'bg-white text-gray-900 shadow' : 'text-gray-500'"
+                            :class="filters.tab === 'classified' ? 'bg-white text-gray-900 border border-gray-200' : 'text-gray-500'"
                             @click="filters.tab = 'classified'; applyFilters()"
                         >
                             Já classificadas
@@ -167,7 +167,7 @@ function submit() {
                     </Link>
                 </div>
 
-                <div v-if="filters.tab === 'classify'" class="space-y-4 rounded-lg bg-white p-5 shadow">
+                <div v-if="filters.tab === 'classify'" class="space-y-4 rounded-2xl bg-white p-5 border border-gray-200">
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                             <label class="text-xs font-medium text-gray-500">Pessoa</label>
@@ -202,7 +202,7 @@ function submit() {
                                 <button
                                     type="button"
                                     class="rounded px-3 py-1 font-medium"
-                                    :class="filters.kind === 'transactions' ? 'bg-white text-gray-900 shadow' : 'text-gray-500'"
+                                    :class="filters.kind === 'transactions' ? 'bg-white text-gray-900 border border-gray-200' : 'text-gray-500'"
                                     @click="filters.kind = 'transactions'; applyFilters()"
                                 >
                                     Transações
@@ -210,7 +210,7 @@ function submit() {
                                 <button
                                     type="button"
                                     class="rounded px-3 py-1 font-medium"
-                                    :class="filters.kind === 'credit_card' ? 'bg-white text-gray-900 shadow' : 'text-gray-500'"
+                                    :class="filters.kind === 'credit_card' ? 'bg-white text-gray-900 border border-gray-200' : 'text-gray-500'"
                                     @click="filters.kind = 'credit_card'; applyFilters()"
                                 >
                                     Cartão
@@ -235,16 +235,16 @@ function submit() {
                 </div>
 
                 <template v-if="filters.tab === 'classify'">
-                    <div v-if="error" class="rounded-lg bg-red-50 p-4 text-sm text-red-700 shadow">
+                    <div v-if="error" class="rounded-2xl bg-red-50 p-4 text-sm text-red-700 border border-gray-200">
                         {{ error }}
                     </div>
 
-                    <div v-if="rows.length === 0" class="rounded-lg bg-white p-6 text-sm text-gray-500 shadow">
+                    <div v-if="rows.length === 0" class="rounded-2xl bg-white p-6 text-sm text-gray-500 border border-gray-200">
                         Nenhum lançamento encontrado com os filtros selecionados.
                     </div>
 
                     <template v-else>
-                        <div class="overflow-x-auto rounded-lg bg-white shadow">
+                        <div class="overflow-x-auto rounded-2xl bg-white border border-gray-200">
                             <table class="min-w-full divide-y divide-gray-200 text-sm">
                                 <thead class="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-500">
                                     <tr>
@@ -286,7 +286,7 @@ function submit() {
                             </table>
                         </div>
 
-                        <div class="flex items-center justify-between rounded-lg bg-white p-4 shadow">
+                        <div class="flex items-center justify-between rounded-2xl bg-white p-4 border border-gray-200">
                             <div class="text-sm text-gray-600">
                                 {{ suggestedCount }} de {{ rows.length }} com sugestão da IA · {{ includedCount }} selecionado(s)
                             </div>
@@ -298,7 +298,7 @@ function submit() {
                 </template>
 
                 <template v-else>
-                    <div class="space-y-4 rounded-lg bg-white p-5 shadow">
+                    <div class="space-y-4 rounded-2xl bg-white p-5 border border-gray-200">
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <div>
                                 <label class="text-xs font-medium text-gray-500">Pessoa</label>
@@ -331,7 +331,7 @@ function submit() {
                             <button
                                 type="button"
                                 class="rounded px-3 py-1 font-medium"
-                                :class="filters.kind === 'transactions' ? 'bg-white text-gray-900 shadow' : 'text-gray-500'"
+                                :class="filters.kind === 'transactions' ? 'bg-white text-gray-900 border border-gray-200' : 'text-gray-500'"
                                 @click="filters.kind = 'transactions'; applyFilters()"
                             >
                                 Transações
@@ -339,7 +339,7 @@ function submit() {
                             <button
                                 type="button"
                                 class="rounded px-3 py-1 font-medium"
-                                :class="filters.kind === 'credit_card' ? 'bg-white text-gray-900 shadow' : 'text-gray-500'"
+                                :class="filters.kind === 'credit_card' ? 'bg-white text-gray-900 border border-gray-200' : 'text-gray-500'"
                                 @click="filters.kind = 'credit_card'; applyFilters()"
                             >
                                 Cartão
@@ -375,11 +375,11 @@ function submit() {
                         </div>
                     </div>
 
-                    <div v-if="classifiedByCategory.length === 0" class="rounded-lg bg-white p-6 text-sm text-gray-500 shadow">
+                    <div v-if="classifiedByCategory.length === 0" class="rounded-2xl bg-white p-6 text-sm text-gray-500 border border-gray-200">
                         Nenhum lançamento classificado encontrado com os filtros selecionados.
                     </div>
 
-                    <div v-for="group in classifiedByCategory" :key="group.category.id" class="overflow-x-auto rounded-lg bg-white shadow">
+                    <div v-for="group in classifiedByCategory" :key="group.category.id" class="overflow-x-auto rounded-2xl bg-white border border-gray-200">
                         <div class="border-b bg-gray-50 px-4 py-3">
                             <h3 class="text-sm font-semibold text-gray-800">{{ group.category.name }}</h3>
                         </div>

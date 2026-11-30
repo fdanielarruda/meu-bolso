@@ -177,7 +177,7 @@ const groupedByDay = computed(() => {
 
         <div class="py-12">
             <div class="mx-auto max-w-4xl space-y-6 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 gap-4 rounded-lg bg-white p-5 shadow sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 rounded-2xl bg-white p-5 border border-gray-200 sm:grid-cols-2">
                     <div>
                         <InputLabel value="Banco" />
                         <SelectInput v-model="filters.institution_id" class="mt-1 block w-full" @change="applyFilters">
@@ -202,7 +202,7 @@ const groupedByDay = computed(() => {
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between gap-4 rounded-lg bg-white p-5 shadow">
+                <div class="flex items-center justify-between gap-4 rounded-2xl bg-white p-5 border border-gray-200">
                     <div>
                         <h3 class="font-medium text-gray-900">Transferências</h3>
                         <p class="mt-1 text-sm text-gray-500">
@@ -212,7 +212,7 @@ const groupedByDay = computed(() => {
                     <PrimaryButton class="shrink-0 whitespace-nowrap" @click="openCreate">Nova transferência</PrimaryButton>
                 </div>
 
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <div v-for="group in groupedByDay" :key="group.date">
                         <div class="bg-gray-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 sm:px-6">
                             {{ formatDate(group.date) }}

@@ -6,7 +6,7 @@ const model = defineModel({
 
 <template>
     <select
-        class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+        class="rounded-md border-gray-300 border border-gray-200 focus:border-indigo-500 focus:ring-indigo-500"
         v-model="model"
     >
         <slot />

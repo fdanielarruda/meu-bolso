@@ -120,7 +120,7 @@ function reextract() {
 
         <div class="py-12">
             <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between rounded-lg bg-white p-4 shadow">
+                <div class="flex items-center justify-between rounded-2xl bg-white p-4 border border-gray-200">
                     <div class="text-sm text-gray-600">
                         <span class="font-medium text-gray-900">{{ statementImport.original_filename }}</span>
                         ·
@@ -147,7 +147,7 @@ function reextract() {
                     </div>
                 </div>
 
-                <div v-if="isFailed" class="rounded-lg bg-red-50 p-6 shadow">
+                <div v-if="isFailed" class="rounded-2xl bg-red-50 p-6 border border-gray-200">
                     <p class="font-medium text-red-800">Não foi possível ler esta fatura.</p>
                     <p class="mt-1 text-sm text-red-700">{{ statementImport.error_message }}</p>
                     <div class="mt-4">
@@ -167,7 +167,7 @@ function reextract() {
                         Desmarque ou ajuste o que não estiver correto.
                     </p>
 
-                    <div v-if="!isImported" class="flex flex-wrap items-end gap-4 rounded-lg bg-white p-4 shadow">
+                    <div v-if="!isImported" class="flex flex-wrap items-end gap-4 rounded-2xl bg-white p-4 border border-gray-200">
                         <div v-if="isCredit">
                             <label class="block text-xs font-medium uppercase text-gray-500">Mês da fatura</label>
                             <TextInput v-model="referenceMonth" type="month" class="mt-1 block" />
@@ -196,11 +196,11 @@ function reextract() {
 
                     <InputError :message="confirmForm.errors.items" />
 
-                    <div v-if="rows.length === 0" class="rounded-lg bg-white p-6 text-sm text-gray-500 shadow">
+                    <div v-if="rows.length === 0" class="rounded-2xl bg-white p-6 text-sm text-gray-500 border border-gray-200">
                         Nenhum lançamento foi identificado neste PDF.
                     </div>
 
-                    <div v-else class="overflow-x-auto rounded-lg bg-white shadow">
+                    <div v-else class="overflow-x-auto rounded-2xl bg-white border border-gray-200">
                         <table class="min-w-full divide-y divide-gray-200 text-sm">
                             <thead class="bg-gray-50 text-left text-xs uppercase tracking-wider text-gray-500">
                                 <tr>
@@ -284,7 +284,7 @@ function reextract() {
                         </table>
                     </div>
 
-                    <div v-if="!isImported" class="flex items-center justify-between rounded-lg bg-white p-4 shadow">
+                    <div v-if="!isImported" class="flex items-center justify-between rounded-2xl bg-white p-4 border border-gray-200">
                         <div class="text-sm text-gray-600">
                             {{ includedCount }} de {{ rows.length }} selecionado(s) · total líquido
                             {{ formatMoney(includedTotal) }}

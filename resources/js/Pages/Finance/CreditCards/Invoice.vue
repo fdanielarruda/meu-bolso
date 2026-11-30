@@ -620,7 +620,7 @@ const groupedByDay = computed(() => {
 
         <div class="py-12">
             <div class="mx-auto max-w-4xl space-y-6 sm:px-6 lg:px-8">
-                <div v-if="people.length > 0" class="rounded-lg bg-white p-5 shadow">
+                <div v-if="people.length > 0" class="rounded-2xl bg-white p-5 border border-gray-200">
                     <label class="text-xs font-medium text-gray-500">Pessoa</label>
                     <SelectInput v-model="selectedPersonId" class="mt-1 block w-full sm:w-64">
                         <option value="">Todas as pessoas</option>
@@ -629,7 +629,7 @@ const groupedByDay = computed(() => {
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div class="rounded-lg bg-white p-5 shadow">
+                    <div class="rounded-2xl bg-white p-5 border border-gray-200">
                         <p class="text-sm text-gray-500">
                             {{ selectedPersonId ? 'Total filtrado' : 'Total da fatura' }}
                         </p>
@@ -637,7 +637,7 @@ const groupedByDay = computed(() => {
                             {{ formatMoney(selectedPersonId ? filteredTotal : invoice.total) }}
                         </p>
                     </div>
-                    <div class="rounded-lg bg-white p-5 shadow">
+                    <div class="rounded-2xl bg-white p-5 border border-gray-200">
                         <div class="flex items-center justify-between">
                             <div>
                                 <p class="text-sm text-gray-500">Status</p>
@@ -650,7 +650,7 @@ const groupedByDay = computed(() => {
                     </div>
                 </div>
 
-                <div class="rounded-lg bg-white p-6 shadow">
+                <div class="rounded-2xl bg-white p-6 border border-gray-200">
                     <h3 class="font-medium text-gray-900">Nova compra</h3>
 
                     <form class="mt-4" @submit.prevent="submitPurchase">
@@ -874,7 +874,7 @@ const groupedByDay = computed(() => {
                     </form>
                 </div>
 
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <div v-if="filteredTransactions.length > 0" class="flex items-center gap-2 border-b bg-gray-50 px-4 py-2 sm:px-6">
                         <Checkbox :checked="allChecked" @update:checked="toggleCheckAll" />
                         <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Marcar todas</span>

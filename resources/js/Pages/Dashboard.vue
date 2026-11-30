@@ -21,7 +21,7 @@ defineProps({
 
         <div class="py-12">
             <div class="mx-auto max-w-6xl space-y-6 sm:px-6 lg:px-8">
-                <div class="rounded-lg bg-white p-6 shadow">
+                <div class="rounded-2xl bg-white p-6 border border-gray-200">
                     <p class="text-sm text-gray-500">Saldo total (contas de débito/investimento)</p>
                     <p
                         class="text-3xl font-semibold"
@@ -35,7 +35,7 @@ defineProps({
                     <div
                         v-for="(balance, person) in balancesByPerson"
                         :key="person"
-                        class="rounded-lg bg-white p-5 shadow"
+                        class="rounded-2xl bg-white p-5 border border-gray-200"
                     >
                         <p class="text-sm text-gray-500">{{ person }}</p>
                         <p class="text-xl font-semibold" :class="Number(balance) < 0 ? 'text-red-600' : 'text-gray-900'">
@@ -44,7 +44,7 @@ defineProps({
                     </div>
                 </div>
 
-                <div v-if="openInvoices.length > 0" class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div v-if="openInvoices.length > 0" class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <h3 class="border-b px-4 py-3 font-medium text-gray-900 sm:px-6">Faturas abertas</h3>
                     <ul class="divide-y divide-gray-200">
                         <li
@@ -63,7 +63,7 @@ defineProps({
                     </ul>
                 </div>
 
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <h3 class="border-b px-4 py-3 font-medium text-gray-900 sm:px-6">Próximas recorrências (14 dias)</h3>
                     <ul class="divide-y divide-gray-200">
                         <li

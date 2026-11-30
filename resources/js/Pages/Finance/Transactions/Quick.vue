@@ -486,15 +486,15 @@ function toggleGroup(key) {
 
         <div class="py-12">
             <div class="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:px-6 lg:grid-cols-3 lg:px-8">
-                <form class="space-y-6 rounded-lg bg-white p-6 shadow lg:col-span-2" @submit.prevent="submit">
+                <form class="space-y-6 rounded-2xl bg-white p-6 border border-gray-200 lg:col-span-2" @submit.prevent="submit">
                     <!-- 1. O que é -->
-                    <div class="grid grid-cols-3 gap-1 rounded-lg bg-gray-100 p-1">
+                    <div class="grid grid-cols-3 gap-1 rounded-2xl bg-gray-100 p-1">
                         <button
                             v-for="(m, key) in modes"
                             :key="key"
                             type="button"
                             class="rounded-md px-3 py-2 text-sm font-semibold transition"
-                            :class="mode === key ? m.active + ' shadow-sm' : 'text-gray-600 hover:text-gray-900'"
+                            :class="mode === key ? m.active + ' border border-gray-200' : 'text-gray-600 hover:text-gray-900'"
                             @click="mode = key"
                         >
                             {{ m.icon }} {{ m.label }}
@@ -584,7 +584,7 @@ function toggleGroup(key) {
                     </div>
 
                     <!-- 3. De qual conta -->
-                    <div class="space-y-3 rounded-lg border border-gray-200 p-4">
+                    <div class="space-y-3 rounded-2xl border border-gray-200 p-4">
                         <div class="flex items-center justify-between">
                             <h3 class="text-sm font-semibold text-gray-700">
                                 {{ mode === 'income' ? 'Entra em' : 'Sai de' }}
@@ -645,7 +645,7 @@ function toggleGroup(key) {
                     </div>
 
                     <!-- 4. Para onde (transferência) -->
-                    <div v-if="mode === 'transfer'" class="space-y-3 rounded-lg border border-indigo-200 bg-indigo-50/40 p-4">
+                    <div v-if="mode === 'transfer'" class="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
                         <h3 class="text-sm font-semibold text-gray-700">Vai para</h3>
                         <SelectInput id="to_account_id" v-model="transferForm.to_account_id" class="block w-full">
                             <option value="" disabled>Escolha a conta de destino</option>
@@ -688,7 +688,7 @@ function toggleGroup(key) {
 
                 <!-- Saldos -->
                 <div
-                    class="flex max-h-[70vh] flex-col self-start rounded-lg bg-white p-5 shadow lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)]"
+                    class="flex max-h-[70vh] flex-col self-start rounded-2xl bg-white p-5 border border-gray-200 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)]"
                 >
                     <div class="flex shrink-0 items-center justify-between">
                         <h3 class="text-sm font-semibold text-gray-700">Saldos</h3>

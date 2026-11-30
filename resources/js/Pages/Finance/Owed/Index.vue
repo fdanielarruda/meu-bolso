@@ -101,7 +101,7 @@ async function copyAsImage() {
 
         <div class="py-12">
             <div class="mx-auto max-w-4xl space-y-6 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 gap-4 rounded-lg bg-white p-5 shadow sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 rounded-2xl bg-white p-5 border border-gray-200 sm:grid-cols-2">
                     <div>
                         <SelectInput v-model="filters.person_id" class="block w-full" @change="applyFilters">
                             <option value="">Todas as pessoas</option>
@@ -115,11 +115,11 @@ async function copyAsImage() {
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div class="rounded-lg bg-white p-5 shadow">
+                    <div class="rounded-2xl bg-white p-5 border border-gray-200">
                         <p class="text-sm text-gray-500">Total nas faturas do mês</p>
                         <p class="mt-1 text-2xl font-semibold text-gray-900">{{ formatMoney(cardsTotal) }}</p>
                     </div>
-                    <div class="rounded-lg bg-white p-5 shadow">
+                    <div class="rounded-2xl bg-white p-5 border border-gray-200">
                         <p class="text-sm text-gray-500">Saldo atual nas contas</p>
                         <p
                             class="mt-1 text-2xl font-semibold"
@@ -130,7 +130,7 @@ async function copyAsImage() {
                     </div>
                 </div>
 
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <h3 class="border-b px-4 py-3 font-medium text-gray-900 sm:px-6">Cartões (fatura do mês)</h3>
                     <ul class="divide-y divide-gray-200">
                         <li
@@ -161,7 +161,7 @@ async function copyAsImage() {
                     </ul>
                 </div>
 
-                <div class="overflow-hidden bg-white shadow sm:rounded-lg">
+                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
                     <h3 class="border-b px-4 py-3 font-medium text-gray-900 sm:px-6">Contas (saldo atual)</h3>
                     <ul class="divide-y divide-gray-200">
                         <li

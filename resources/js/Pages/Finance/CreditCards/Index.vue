@@ -148,14 +148,14 @@ function submit() {
 
                 <div
                     v-if="selectedPerson"
-                    class="flex items-center justify-between rounded-lg bg-indigo-50 px-5 py-3 text-sm text-indigo-900"
+                    class="flex items-center justify-between rounded-2xl bg-indigo-50 px-5 py-3 text-sm text-indigo-900"
                 >
                     <span>Total</span>
                     <strong class="text-base">{{ formatMoney(personGrandTotal) }}</strong>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div v-for="card in visibleCards" :key="card.id" class="rounded-lg bg-white p-5 shadow">
+                    <div v-for="card in visibleCards" :key="card.id" class="rounded-2xl bg-white p-5 border border-gray-200">
                         <div class="flex items-start justify-between">
                             <Link :href="invoiceUrl(card)" class="hover:text-indigo-600">
                                 <p class="flex items-center gap-2 text-sm text-gray-500">
