@@ -14,6 +14,8 @@ use App\Models\CreditCard;
 use App\Models\Institution;
 use App\Models\StatementImport;
 use App\Models\Transaction;
+use App\Support\Money;
+use App\Services\StatementImport\InstallmentMatcher;
 use App\Services\StatementImport\StatementExtractor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
@@ -33,7 +35,24 @@ class StatementImportController extends Controller
     {
         return Inertia::render('Finance/StatementImports/Create', [
             'institutions' => Institution::orderBy('name')->get(['id', 'name']),
-            'creditCards' => CreditCard::orderBy('name')->get(['id', 'name', 'institution_id']),
+            'creditCards' => CreditCard::orderBy('name')->get(['id', 'name', 'institution_id'])->map(fn (CreditCard $card) => [
+                'id' => $card->id,
+                'name' => $card->name,
+                'institution_id' => $card->institution_id,
+                // Next 3 open invoices, named by the month their charges accrued in.
+                'invoices' => $card->invoices()
+                    ->where('status', 'open')
+                    ->whereDate('due_date', '>=', today())
+                    ->orderBy('reference_month')
+                    ->limit(3)
+                    ->get()
+                    ->map(function ($invoice) {
+                        $period = $invoice->closing_date->copy()->subDay();
+
+                        return ['value' => $period->format('Y-m'), 'label' => Str::ucfirst($period->locale('pt_BR')->translatedFormat('F \d\e Y'))];
+                    })
+                    ->values(),
+            ]),
         ]);
     }
 
@@ -49,10 +68,18 @@ class StatementImportController extends Controller
 
         $path = $file->storeAs(
             'statement-imports/'.$request->user()->id,
-            Str::ulid().'.pdf',
+            Str::ulid().'.'.($file->getClientOriginalExtension() ?: 'pdf'),
         );
 
+        $referenceMonth = null;
+
+        if ($data['kind'] === 'credit') {
+            $card = CreditCard::findOrFail($data['credit_card_id']);
+            $referenceMonth = $card->referenceMonthForPeriod(Carbon::parse($data['period_month'].'-01'))->toDateString();
+        }
+
         $import = StatementImport::create([
+            'reference_month' => $referenceMonth,
             'user_id' => $request->user()->id,
             'kind' => $data['kind'],
             'institution_id' => $data['institution_id'],
@@ -133,27 +160,75 @@ class StatementImportController extends Controller
 
         DB::transaction(function () use ($data, $userId, $statementImport, $invoice, $isCredit) {
             foreach ($data['items'] as $item) {
+                if (! empty($item['existing_transaction_ids'])) {
+                    // Installment already registered (created with its purchase):
+                    // sync it with what the statement actually charged, keeping
+                    // the proportion between shares when it is split.
+                    $shares = Transaction::where('user_id', $userId)
+                        ->whereKey($item['existing_transaction_ids'])
+                        ->orderBy('id')
+                        ->get();
+                    $currentTotal = (float) $shares->sum('amount');
+                    $remaining = (float) $item['amount'];
+
+                    foreach ($shares as $position => $share) {
+                        $amount = $position === $shares->count() - 1
+                            ? $remaining
+                            : round((float) $item['amount'] * ($currentTotal > 0 ? (float) $share->amount / $currentTotal : 1 / $shares->count()), 2);
+                        $remaining = round($remaining - $amount, 2);
+
+                        $share->update([
+                            'date' => $item['date'],
+                            'amount' => number_format($amount, 2, '.', ''),
+                            // The statement decides which invoice the installment belongs to.
+                            ...($invoice ? ['credit_card_invoice_id' => $invoice->id] : []),
+                        ]);
+                    }
+
+                    continue;
+                }
+
                 $attributes = [
                     'user_id' => $userId,
-                    'account_id' => $item['account_id'],
+                    'account_id' => $item['account_ids'][0],
                     'category_id' => $item['category_id'] ?? null,
                     'description' => $item['description'],
                     'amount' => $item['amount'],
                     'date' => $item['date'],
                 ];
 
+                // Several owners split the amount evenly between them.
+                $accountIds = $item['account_ids'];
+                $shares = count($accountIds) > 1
+                    ? array_map(
+                        fn ($accountId, $amount) => ['account_id' => $accountId, 'amount' => $amount],
+                        $accountIds,
+                        Money::splitEvenly((string) $item['amount'], count($accountIds)),
+                    )
+                    : null;
+
                 if ($isCredit) {
                     // Cards only hold expenses; a statement credit is a reversed charge.
-                    Transaction::createInstallmentsForInvoice(
-                        [
+                    $creditAttributes = [
+                        ...$attributes,
+                        'type' => TransactionType::Expense,
+                        'reversed' => $item['type'] === 'income',
+                    ];
+                    $number = $item['installment_number'] ?? 1;
+                    $total = $item['installment_total'] ?? 1;
+
+                    $shares
+                        ? Transaction::createSplitInstallmentsForInvoice($shares, $creditAttributes, $invoice, $number, $total)
+                        : Transaction::createInstallmentsForInvoice($creditAttributes, $invoice, $number, $total);
+                } elseif ($shares) {
+                    foreach ($shares as $share) {
+                        Transaction::createPurchase([
                             ...$attributes,
-                            'type' => TransactionType::Expense,
-                            'reversed' => $item['type'] === 'income',
-                        ],
-                        $invoice,
-                        $item['installment_number'] ?? 1,
-                        $item['installment_total'] ?? 1,
-                    );
+                            'account_id' => $share['account_id'],
+                            'amount' => $share['amount'],
+                            'type' => $item['type'],
+                        ]);
+                    }
                 } else {
                     Transaction::createPurchase([...$attributes, 'type' => $item['type']]);
                 }
@@ -188,7 +263,7 @@ class StatementImportController extends Controller
             $import->update([
                 'status' => StatementImportStatus::Extracted,
                 'items' => $result['items'],
-                'reference_month' => $result['reference_month'] ? $result['reference_month'].'-01' : null,
+                'reference_month' => $import->reference_month?->toDateString() ?? $this->alignReferenceMonth($import, $result),
                 'error_message' => null,
                 'extracted_at' => now(),
             ]);
@@ -198,6 +273,34 @@ class StatementImportController extends Controller
                 'error_message' => $exception->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * The statement may report its closing month instead of its due month. The
+     * card is the source of truth: when the extracted month or the one after
+     * it is the month the card puts the statement's latest purchase in, use that.
+     *
+     * @param  array{reference_month: ?string, items: array<int, array<string, mixed>>}  $result
+     */
+    private function alignReferenceMonth(StatementImport $import, array $result): ?string
+    {
+        if (! $result['reference_month']) {
+            return null;
+        }
+
+        $extracted = Carbon::parse($result['reference_month'].'-01');
+        $card = $import->creditCard;
+        $maxDate = collect($result['items'])->max('date');
+
+        if ($card && $maxDate) {
+            $expected = $card->referenceMonthFor(Carbon::parse($maxDate));
+
+            if ($expected->isSameMonth($extracted->copy()->addMonthNoOverflow())) {
+                return $expected->startOfMonth()->toDateString();
+            }
+        }
+
+        return $extracted->toDateString();
     }
 
     private function abortIfAlreadyImported(StatementImport $statementImport): void
@@ -260,11 +363,35 @@ class StatementImportController extends Controller
             ->map(fn ($t) => mb_strtolower($t->date->toDateString().'|'.$t->amount.'|'.trim($t->description)))
             ->flip();
 
-        return array_map(function (array $item) use ($existing) {
+        $installments = $import->kind === 'credit' && $import->reference_month
+            ? Transaction::query()
+                ->with(['account:id,name', 'creditCardInvoice:id,reference_month'])
+                // The installment may sit on a neighbouring invoice when the
+                // bank and the system disagree on which month it belongs to.
+                ->whereIn('credit_card_invoice_id', $import->creditCard?->invoices()
+                    ->whereBetween('reference_month', [
+                        $import->reference_month->copy()->subMonthNoOverflow()->startOfMonth(),
+                        $import->reference_month->copy()->addMonthNoOverflow()->startOfMonth(),
+                    ])->select('id') ?? [])
+                ->whereNotNull('installment_total')
+                ->get()
+            : collect();
+
+        $matcher = new InstallmentMatcher;
+        $units = $matcher->units($installments);
+        $matches = $matcher->match($units, $items, $import->reference_month?->format('Y-m'));
+
+        return array_map(function (array $item, int $index) use ($existing, $matches, $units) {
             $key = mb_strtolower($item['statement_date'].'|'.$item['amount'].'|'.$item['description']);
-            $item['possible_duplicate'] = $existing->has($key);
+            $match = $matches[$index] ?? null;
+            $item['existing_transaction_id'] = $match['id'] ?? null;
+            $item['installment_candidates'] = $units
+                ->filter(fn ($u) => (int) $u['installment_total'] === (int) ($item['installment_total'] ?? 0))
+                ->values()
+                ->all();
+            $item['possible_duplicate'] = ! $match && $existing->has($key);
 
             return $item;
-        }, $items);
+        }, $items, array_keys($items));
     }
 }

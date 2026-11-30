@@ -87,15 +87,22 @@ class CreditCard extends Model
      */
     public function resolveInvoiceFor(CarbonInterface $date): CreditCardInvoice
     {
+        return $this->invoiceForMonth($this->referenceMonthFor($date));
+    }
+
+    /**
+     * Reference (due) month of the invoice a purchase date falls into, without
+     * creating the invoice.
+     */
+    public function referenceMonthFor(CarbonInterface $date): CarbonInterface
+    {
         $closingMonth = $date->day > $this->closing_day
             ? $date->copy()->startOfMonth()->addMonthNoOverflow()
             : $date->copy()->startOfMonth();
 
-        $referenceMonth = $this->due_day > $this->closing_day
+        return $this->due_day > $this->closing_day
             ? $closingMonth
             : $closingMonth->copy()->addMonthNoOverflow();
-
-        return $this->invoiceForMonth($referenceMonth);
     }
 
     /**
@@ -133,6 +140,40 @@ class CreditCard extends Model
     public function isBeforeStartMonth(CarbonInterface $month): bool
     {
         return $this->starts_at && $month->copy()->startOfMonth()->lt($this->starts_at->copy()->startOfMonth());
+    }
+
+    /**
+     * Reference (due) month of the invoice named after the month its charges
+     * accrued in (the month of the day before closing), e.g. closing on 12/01
+     * is the "November" invoice.
+     */
+    public function referenceMonthForPeriod(CarbonInterface $period): CarbonInterface
+    {
+        $period = $period->copy()->startOfMonth();
+
+        foreach ([0, 1, 2] as $offset) {
+            $reference = $period->copy()->addMonthsNoOverflow($offset);
+            $closingMonth = $this->due_day > $this->closing_day ? $reference : $reference->copy()->subMonthNoOverflow();
+            $closing = \Illuminate\Support\Carbon::parse($this->dayInMonth($closingMonth, $this->closing_day));
+
+            if ($closing->copy()->subDay()->isSameMonth($period)) {
+                return $reference;
+            }
+        }
+
+        return $period;
+    }
+
+    /**
+     * The month an invoice is named after (see referenceMonthForPeriod),
+     * given its reference (due) month, without needing the invoice row.
+     */
+    public function periodMonthFor(CarbonInterface $reference): CarbonInterface
+    {
+        $reference = $reference->copy()->startOfMonth();
+        $closingMonth = $this->due_day > $this->closing_day ? $reference : $reference->copy()->subMonthNoOverflow();
+
+        return \Illuminate\Support\Carbon::parse($this->dayInMonth($closingMonth, $this->closing_day))->subDay()->startOfMonth();
     }
 
     private function dayInMonth(CarbonInterface $month, int $day): string

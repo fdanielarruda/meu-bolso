@@ -35,11 +35,7 @@ class StatementExtractor
                 'input' => [[
                     'role' => 'user',
                     'content' => [
-                        [
-                            'type' => 'input_file',
-                            'filename' => $filename,
-                            'file_data' => 'data:application/pdf;base64,'.base64_encode($pdfContents),
-                        ],
+                        $this->fileContent($pdfContents, $filename),
                         [
                             'type' => 'input_text',
                             'text' => $this->userPrompt($categories, $kind),
@@ -87,6 +83,26 @@ class StatementExtractor
         }
     }
 
+    private function fileContent(string $contents, string $filename): array
+    {
+        if (in_array(strtolower(pathinfo($filename, PATHINFO_EXTENSION)), ['csv', 'txt'], true)) {
+            if (! mb_check_encoding($contents, 'UTF-8')) {
+                $contents = mb_convert_encoding($contents, 'UTF-8', 'ISO-8859-1');
+            }
+
+            return [
+                'type' => 'input_text',
+                'text' => "Conteúdo do arquivo CSV \"{$filename}\":\n\n".$contents,
+            ];
+        }
+
+        return [
+            'type' => 'input_file',
+            'filename' => $filename,
+            'file_data' => 'data:application/pdf;base64,'.base64_encode($contents),
+        ];
+    }
+
     private function normalize(array $item, Collection $categoriesByName, string $kind): array
     {
         $amount = number_format((float) ($item['amount'] ?? 0), 2, '.', '');
@@ -97,6 +113,15 @@ class StatementExtractor
 
         $installmentTotal = isset($item['installment_total']) ? max(1, min(48, (int) $item['installment_total'])) : null;
         $installmentNumber = isset($item['installment_number']) ? max(1, (int) $item['installment_number']) : null;
+
+        // The model sometimes leaves a trailing "- 2/2" in the description
+        // instead of filling the installment fields.
+        if (! $installmentTotal && ! $installmentNumber
+            && preg_match('/(?:^|[\s-])(\d{1,2})\s*\/\s*(\d{1,2})\s*$/', (string) ($item['description'] ?? ''), $found)
+            && (int) $found[2] > 1 && (int) $found[1] >= 1 && (int) $found[1] <= (int) $found[2]) {
+            $installmentNumber = (int) $found[1];
+            $installmentTotal = min(48, (int) $found[2]);
+        }
 
         $hasInstallments = $kind === 'credit' && $installmentTotal && $installmentTotal > 1 && $installmentNumber;
 

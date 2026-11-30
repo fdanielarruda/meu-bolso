@@ -30,7 +30,8 @@ class ExtractStatementRequest extends FormRequest
                     ->where('user_id', $userId)
                     ->where('institution_id', $this->input('institution_id')),
             ],
-            'file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
+            'period_month' => ['required_if:kind,credit', 'nullable', 'date_format:Y-m'],
+            'file' => ['required', 'file', 'mimes:pdf,csv,txt', 'max:15360'],
         ];
     }
 }

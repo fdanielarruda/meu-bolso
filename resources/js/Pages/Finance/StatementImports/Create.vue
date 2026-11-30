@@ -16,6 +16,7 @@ const form = useForm({
     kind: 'credit',
     institution_id: '',
     credit_card_id: '',
+    period_month: '',
     file: null,
 });
 
@@ -30,8 +31,16 @@ watch(
     },
 );
 
+const periodOptions = computed(
+    () => props.creditCards.find((card) => card.id === form.credit_card_id)?.invoices ?? [],
+);
+
+watch(() => form.credit_card_id, () => {
+    form.period_month = '';
+});
+
 const canSubmit = computed(
-    () => form.institution_id && form.file && (form.kind === 'debit' || form.credit_card_id),
+    () => form.institution_id && form.file && (form.kind === 'debit' || (form.credit_card_id && form.period_month)),
 );
 
 function handleFile(event) {
@@ -50,14 +59,14 @@ function submit() {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">Importar fatura (PDF)</h2>
+            <h2 class="text-xl font-semibold leading-tight text-gray-800">Importar fatura (PDF ou CSV)</h2>
         </template>
 
         <div class="py-12">
             <div class="mx-auto max-w-2xl sm:px-6 lg:px-8">
                 <div class="bg-white p-6 border border-gray-200 sm:rounded-2xl">
                     <p class="text-sm text-gray-600">
-                        Escolha o banco e envie o PDF da fatura do cartão (crédito) ou do extrato da conta (débito).
+                        Escolha o banco e envie o PDF ou CSV da fatura do cartão (crédito) ou do extrato da conta (débito).
                         A OpenAI vai ler o documento e extrair os lançamentos — em faturas, as parcelas futuras de
                         compras parceladas são criadas automaticamente. Antes de importar, você revisa tudo e
                         define o dono de cada lançamento (incluindo transeuntes).
@@ -109,12 +118,22 @@ function submit() {
                             </p>
                         </div>
 
+                        <div v-if="form.kind === 'credit'">
+                            <InputLabel for="period_month" value="Fatura (mês)" />
+                            <SelectInput id="period_month" v-model="form.period_month" class="mt-1 block w-full" :disabled="!form.credit_card_id">
+                                <option value="" disabled>Selecione a fatura</option>
+                                <option v-for="option in periodOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+                            </SelectInput>
+                            <p class="mt-1 text-xs text-gray-500">O mês pelo qual você chama a fatura, ex.: a que vence em dezembro e fecha dia 1º é a de novembro.</p>
+                            <InputError class="mt-2" :message="form.errors.period_month" />
+                        </div>
+
                         <div>
-                            <InputLabel for="file" value="Arquivo PDF" />
+                            <InputLabel for="file" value="Arquivo (PDF ou CSV)" />
                             <input
                                 id="file"
                                 type="file"
-                                accept="application/pdf"
+                                accept="application/pdf,.csv,text/csv,.txt"
                                 class="mt-1 block w-full text-sm text-gray-600 file:mr-4 file:rounded-md file:border-0 file:bg-gray-800 file:px-4 file:py-2 file:text-xs file:font-semibold file:uppercase file:tracking-widest file:text-white hover:file:bg-gray-700"
                                 @change="handleFile"
                             />

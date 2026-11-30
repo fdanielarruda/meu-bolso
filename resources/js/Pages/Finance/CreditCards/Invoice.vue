@@ -8,14 +8,16 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { categoryTreeOptions, formatDate, formatMoney, invoiceStatusLabels } from '@/finance';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { categoryTreeOptions, formatDate, formatMoney, invoiceDisplayDate, invoiceStatusLabels } from '@/finance';
+import { router, Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
 const props = defineProps({
     invoice: Object,
     prevInvoiceId: Number,
     nextInvoiceId: Number,
+    cards: { type: Array, default: () => [] },
+    currentPeriod: String,
     transactions: Array,
     accounts: Array,
     categories: Array,
@@ -59,6 +61,16 @@ function addMonths(dateString, months) {
     const date = new Date(Date.UTC(year, month - 1 + months, day));
 
     return date.toISOString().slice(0, 10);
+}
+
+const invoiceMonthTitle = computed(() => {
+    const label = invoiceDisplayDate(props.invoice).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
+    return label.charAt(0).toUpperCase() + label.slice(1);
+});
+
+function goTo(cardId, period) {
+    router.get(route('finance.invoices.go'), { credit_card_id: cardId, period });
 }
 
 function monthLabel(dateString) {
@@ -579,53 +591,51 @@ const groupedByDay = computed(() => {
                         Fechamento {{ formatDate(invoice.closing_date) }} · Vencimento {{ formatDate(invoice.due_date) }}
                     </p>
                 </div>
-
-                <div class="flex items-center gap-2">
-                    <Link
-                        v-if="prevInvoiceId"
-                        :href="route('finance.invoices.show', prevInvoiceId)"
-                        class="flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 text-gray-600 hover:bg-gray-50"
-                        title="Fatura anterior"
-                    >
-                        ←
-                    </Link>
-                    <span
-                        v-else
-                        class="flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-300"
-                        title="Início do cartão"
-                    >
-                        ←
-                    </span>
-                    <span class="min-w-[9rem] text-center text-sm font-semibold capitalize text-gray-700">
-                        {{ monthLabel(invoice.reference_month) }}
-                    </span>
-                    <Link
-                        v-if="nextInvoiceId"
-                        :href="route('finance.invoices.show', nextInvoiceId)"
-                        class="flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 text-gray-600 hover:bg-gray-50"
-                        title="Próxima fatura"
-                    >
-                        →
-                    </Link>
-                    <span
-                        v-else
-                        class="flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-300"
-                        title="Limite de 2 anos à frente"
-                    >
-                        →
-                    </span>
-                </div>
             </div>
         </template>
 
         <div class="py-12">
             <div class="mx-auto max-w-4xl space-y-6 sm:px-6 lg:px-8">
-                <div v-if="people.length > 0" class="rounded-2xl bg-white p-5 border border-gray-200">
-                    <label class="text-xs font-medium text-gray-500">Pessoa</label>
-                    <SelectInput v-model="selectedPersonId" class="mt-1 block w-full sm:w-64">
-                        <option value="">Todas as pessoas</option>
-                        <option v-for="p in people" :key="p.id" :value="p.id">{{ p.name }}</option>
-                    </SelectInput>
+                <div class="grid grid-cols-1 gap-4 rounded-2xl bg-white p-5 border border-gray-200 sm:grid-cols-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500">Mês da fatura</label>
+                        <div class="mt-1 flex h-10 items-stretch overflow-hidden rounded-md border border-gray-300">
+                            <Link
+                                v-if="prevInvoiceId"
+                                :href="route('finance.invoices.show', prevInvoiceId)"
+                                class="flex w-10 items-center justify-center text-gray-600 hover:bg-gray-50"
+                                title="Fatura anterior"
+                            >←</Link>
+                            <span v-else class="flex w-10 items-center justify-center text-gray-300" title="Início do cartão">←</span>
+                            <span class="flex flex-1 items-center justify-center border-x border-gray-200 text-sm font-semibold text-gray-700">
+                                {{ invoiceMonthTitle }}
+                            </span>
+                            <Link
+                                v-if="nextInvoiceId"
+                                :href="route('finance.invoices.show', nextInvoiceId)"
+                                class="flex w-10 items-center justify-center text-gray-600 hover:bg-gray-50"
+                                title="Próxima fatura"
+                            >→</Link>
+                            <span v-else class="flex w-10 items-center justify-center text-gray-300" title="Limite de 2 anos à frente">→</span>
+                        </div>
+                    </div>
+                    <div v-if="cards.length > 1">
+                        <label class="block text-xs font-medium text-gray-500">Banco / cartão</label>
+                        <SelectInput
+                            class="mt-1 block h-10 w-full"
+                            :model-value="invoice.credit_card_id"
+                            @update:model-value="goTo($event, currentPeriod)"
+                        >
+                            <option v-for="card in cards" :key="card.id" :value="card.id">{{ card.label }}</option>
+                        </SelectInput>
+                    </div>
+                    <div v-if="people.length > 0">
+                        <label class="block text-xs font-medium text-gray-500">Pessoa</label>
+                        <SelectInput v-model="selectedPersonId" class="mt-1 block h-10 w-full">
+                            <option value="">Todas as pessoas</option>
+                            <option v-for="p in people" :key="p.id" :value="p.id">{{ p.name }}</option>
+                        </SelectInput>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

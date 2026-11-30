@@ -45,6 +45,7 @@ Route::middleware(['auth', 'verified'])->prefix('finance')->name('finance.')->gr
     Route::post('credit-cards', [CreditCardController::class, 'store'])->name('credit-cards.store');
     Route::put('credit-cards/{creditCard}', [CreditCardController::class, 'update'])->name('credit-cards.update');
 
+    Route::get('invoices/go', [CreditCardInvoiceController::class, 'go'])->name('invoices.go');
     Route::get('invoices/{invoice}', [CreditCardInvoiceController::class, 'show'])->name('invoices.show');
     Route::post('invoices/{invoice}/pay', [CreditCardInvoiceController::class, 'pay'])->name('invoices.pay');
     Route::post('credit-cards/{creditCard}/purchases', [CreditCardInvoiceController::class, 'storePurchase'])->name('purchases.store');

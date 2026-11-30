@@ -75,3 +75,18 @@ export function categoryTreeOptions(categories) {
 
     return options;
 }
+
+/**
+ * Invoices are keyed by due month, but cards name them after the period the
+ * charges accrued in: the month of the day before closing (closing on 12/01
+ * is the "November" invoice). Falls back to the reference month.
+ */
+export function invoiceDisplayDate(invoice) {
+    const source = invoice?.closing_date ?? invoice?.reference_month;
+    if (!source) return null;
+
+    const date = new Date(source.slice(0, 10) + 'T00:00:00');
+    if (invoice?.closing_date) date.setDate(date.getDate() - 1);
+
+    return date;
+}

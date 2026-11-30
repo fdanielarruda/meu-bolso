@@ -8,7 +8,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import SelectInput from '@/Components/SelectInput.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { categoryTreeOptions, formatDate, formatMoney } from '@/finance';
+import { categoryTreeOptions, formatDate, formatMoney, invoiceDisplayDate } from '@/finance';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 
@@ -308,7 +308,7 @@ function cardLabel(invoice) {
 
 function invoiceMonthLabel(invoice) {
     if (!invoice?.reference_month) return '';
-    const date = new Date(invoice.reference_month.slice(0, 10) + 'T00:00:00');
+    const date = invoiceDisplayDate(invoice);
     return date.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('. de ', '/').replace(' de ', '/');
 }
 

@@ -24,6 +24,31 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class CreditCardInvoiceController extends Controller
 {
+    /**
+     * Jump to the invoice of a card for a given month (named by the month its
+     * charges accrued in), clamped to what the card and the 2-year cap allow.
+     */
+    public function go(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'credit_card_id' => ['required', Rule::exists('credit_cards', 'id')->where('user_id', $request->user()->id)],
+            'period' => ['required', 'date_format:Y-m'],
+        ]);
+
+        $card = CreditCard::findOrFail($data['credit_card_id']);
+        $month = $card->referenceMonthForPeriod(Carbon::parse($data['period'].'-01'));
+
+        if ($month->gt(Transaction::recurringCapMonth())) {
+            $month = Transaction::recurringCapMonth();
+        }
+
+        if ($card->isBeforeStartMonth($month)) {
+            $month = $card->starts_at->copy()->startOfMonth();
+        }
+
+        return Redirect::route('finance.invoices.show', $card->invoiceForMonth($month)->id);
+    }
+
     public function show(Request $request, CreditCardInvoice $invoice): Response
     {
         $this->authorizeInvoice($request, $invoice);
@@ -45,6 +70,8 @@ class CreditCardInvoiceController extends Controller
                 ...$invoice->toArray(),
                 'total' => $invoice->total(),
             ],
+            'cards' => $this->cardOptions($request),
+            'currentPeriod' => $creditCard->periodMonthFor($invoice->reference_month)->format('Y-m'),
             'prevInvoiceId' => $prevInvoice?->id,
             'nextInvoiceId' => $nextInvoice?->id,
             'transactions' => $invoice->transactions()
@@ -440,6 +467,32 @@ class CreditCardInvoiceController extends Controller
         }
 
         return new Collection([$transaction]);
+    }
+
+    /**
+     * Cards to switch between, labelled by bank (plus the card name only when
+     * a bank has several).
+     *
+     * @return Collection<int, array{id: int, label: string}>
+     */
+    private function cardOptions(Request $request)
+    {
+        $cards = CreditCard::where('user_id', $request->user()->id)
+            ->with('institution:id,name')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (CreditCard $card) => [
+                'id' => $card->id,
+                'institution' => $card->institution?->name ?? $card->name,
+                'name' => $card->name,
+            ]);
+
+        return $cards->map(fn (array $card) => [
+            'id' => $card['id'],
+            'label' => $cards->where('institution', $card['institution'])->count() > 1
+                ? $card['institution'].' · '.$card['name']
+                : $card['institution'],
+        ])->values();
     }
 
     private function authorizeInvoice(Request $request, CreditCardInvoice $invoice): void
