@@ -8,5 +8,4 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('finance:generate-recurring')->dailyAt('01:00');
 Schedule::command('finance:close-invoices')->dailyAt('01:05');

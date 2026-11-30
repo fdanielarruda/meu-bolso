@@ -70,24 +70,20 @@ class TransactionClassificationController extends Controller
                 ->filter(fn (Category $category) => $category->transactions_count > 0)
                 ->values();
 
-            $classifiedTransactions = $this->dedupeByRecurrence(
-                $baseFilters(Transaction::query())
+            $classifiedTransactions = $baseFilters(Transaction::query())
                     ->whereNotNull('category_id')
                     ->when(! empty($categoryIds), fn ($q) => $q->whereIn('category_id', $categoryIds))
                     ->with('account')
                     ->orderByDesc('date')
-                    ->limit(2000)
-                    ->get()
-            )->take(500);
+                    ->limit(500)
+                    ->get();
         } else {
-            $transactions = $this->dedupeByRecurrence(
-                $baseFilters(Transaction::query())
+            $transactions = $baseFilters(Transaction::query())
                     ->when($hideClassified, fn ($q) => $q->whereNull('category_id'))
                     ->with('account')
                     ->orderByDesc('date')
-                    ->limit(300)
-                    ->get()
-            )->take(50);
+                    ->limit(50)
+                    ->get();
 
             if ($request->boolean('classify')) {
                 try {
@@ -109,7 +105,6 @@ class TransactionClassificationController extends Controller
                 'account' => $transaction->account->name,
                 'category_id' => $transaction->category_id,
                 'suggested_category_id' => $suggestions[$transaction->id]['category_id'] ?? null,
-                'recurring' => $transaction->recurring_transaction_id !== null,
             ]),
             'classifiedTransactions' => $classifiedTransactions->map(fn (Transaction $transaction) => [
                 'id' => $transaction->id,
@@ -119,7 +114,6 @@ class TransactionClassificationController extends Controller
                 'amount' => (string) $transaction->amount,
                 'account' => $transaction->account->name,
                 'category_id' => $transaction->category_id,
-                'recurring' => $transaction->recurring_transaction_id !== null,
             ]),
             'classifiedCategories' => $classifiedCategories->map(fn (Category $category) => [
                 'id' => $category->id,
@@ -141,17 +135,6 @@ class TransactionClassificationController extends Controller
             ],
             'error' => $error,
         ]);
-    }
-
-    /**
-     * Keep only the most recent transaction for each recurring rule, since
-     * they all share (or will share) the same category once classified.
-     */
-    private function dedupeByRecurrence(Collection $transactions): Collection
-    {
-        return $transactions
-            ->unique(fn (Transaction $transaction) => $transaction->recurring_transaction_id ?? 'single-'.$transaction->id)
-            ->values();
     }
 
     /**
@@ -182,12 +165,6 @@ class TransactionClassificationController extends Controller
             $categoryId = $item['category_id'] ?? null;
             $transaction->update(['category_id' => $categoryId]);
 
-            if ($transaction->recurring_transaction_id) {
-                Transaction::query()
-                    ->where('user_id', Auth::id())
-                    ->where('recurring_transaction_id', $transaction->recurring_transaction_id)
-                    ->update(['category_id' => $categoryId]);
-            }
         }
 
         return Redirect::back()

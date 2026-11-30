@@ -7,7 +7,6 @@ use App\Http\Controllers\Finance\CreditCardInvoiceController;
 use App\Http\Controllers\Finance\InstitutionController;
 use App\Http\Controllers\Finance\OwedController;
 use App\Http\Controllers\Finance\PersonController;
-use App\Http\Controllers\Finance\RecurringTransactionController;
 use App\Http\Controllers\Finance\ReportController;
 use App\Http\Controllers\Finance\StatementImportController;
 use App\Http\Controllers\Finance\SwapController;
@@ -41,7 +40,6 @@ Route::middleware(['auth', 'verified'])->prefix('finance')->name('finance.')->gr
     Route::get('swaps', [SwapController::class, 'index'])->name('swaps.index');
     Route::post('swaps', [SwapController::class, 'store'])->name('swaps.store');
 
-    Route::resource('recurring', RecurringTransactionController::class)->except(['show', 'create', 'edit'])->names('recurring');
 
     Route::get('credit-cards', [CreditCardController::class, 'index'])->name('credit-cards.index');
     Route::post('credit-cards', [CreditCardController::class, 'store'])->name('credit-cards.store');

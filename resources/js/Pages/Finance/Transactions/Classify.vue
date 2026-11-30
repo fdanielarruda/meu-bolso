@@ -102,7 +102,6 @@ function buildRows() {
         category_id: t.category_id ?? t.suggested_category_id ?? '',
         already_classified: t.category_id ?? null,
         suggested: t.suggested_category_id ?? null,
-        recurring: t.recurring ?? false,
         include: true,
     }));
 }
@@ -277,9 +276,6 @@ function submit() {
                                             </SelectInput>
                                             <p v-if="row.suggested" class="mt-1 text-xs text-indigo-600">Sugerido pela IA</p>
                                             <p v-else-if="row.already_classified" class="mt-1 text-xs text-gray-500">Já categorizado</p>
-                                            <p v-if="row.recurring" class="mt-1 text-xs text-amber-600">
-                                                Recorrente · aplica a categoria em todas as ocorrências
-                                            </p>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -398,7 +394,6 @@ function submit() {
                                     <td class="px-3 py-2 align-top whitespace-nowrap text-gray-700">{{ formatDate(row.date) }}</td>
                                     <td class="px-3 py-2 align-top text-gray-900">
                                         {{ row.description }}
-                                        <span v-if="row.recurring" class="ml-1 text-xs text-amber-600">(recorrente)</span>
                                     </td>
                                     <td class="px-3 py-2 align-top text-xs text-gray-500">{{ row.account }}</td>
                                     <td

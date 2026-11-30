@@ -9,7 +9,6 @@ use App\Models\Category;
 use App\Models\CreditCard;
 use App\Models\Institution;
 use App\Models\Person;
-use App\Models\RecurringTransaction;
 use App\Models\Transaction;
 use App\Models\Transfer;
 use App\Models\User;
@@ -106,22 +105,6 @@ class DemoSeeder extends Seeder
         $streaming = $categories['Streaming'];
         $clothing = $categories['Vestuário'];
 
-        // Salário mensal recorrente, retroativo a 6 meses.
-        $recurringSalary = $user->recurringTransactions()->create([
-            'account_id' => $checking->id,
-            'person_id' => $person->id,
-            'category_id' => $salary->id,
-            'type' => TransactionType::Income,
-            'description' => 'Salário',
-            'amount' => '6500.00',
-            'frequency' => 'monthly',
-            'interval' => 1,
-            'day_of_month' => 5,
-            'start_date' => now()->subMonths(6)->startOfMonth()->addDays(4),
-            'next_run_date' => now()->startOfMonth()->addDays(4),
-            'is_active' => true,
-        ]);
-
         for ($i = 6; $i >= 0; $i--) {
             $month = now()->subMonths($i)->startOfMonth();
 
@@ -133,7 +116,6 @@ class DemoSeeder extends Seeder
                 'user_id' => $user->id,
                 'account_id' => $checking->id,
                 'category_id' => $salary->id,
-                'recurring_transaction_id' => $recurringSalary->id,
                 'type' => TransactionType::Income,
                 'description' => 'Salário',
                 'amount' => '6500.00',

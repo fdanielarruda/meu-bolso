@@ -1,16 +1,15 @@
 # My Financial
 
-Aplicação de gestão financeira pessoal/familiar construída com Laravel, Inertia.js e Vue 3. Centraliza contas, cartões de crédito, transações e contas recorrentes de várias pessoas, e usa a OpenAI para ajudar a importar e classificar extratos.
+Aplicação de gestão financeira pessoal/familiar construída com Laravel, Inertia.js e Vue 3. Centraliza contas, cartões de crédito, transações de várias pessoas, e usa a OpenAI para ajudar a importar e classificar extratos.
 
 ## Funcionalidades
 
 - **Contas e pessoas** — acompanhamento de saldos em múltiplas contas, agrupados por pessoa, com suporte a arquivamento de contas antigas.
 - **Cartões de crédito e faturas** — gerenciamento de cartões, compras, parcelamentos, pagamento de faturas, divisão de parcelas e estornos.
 - **Transações** — CRUD completo com lançamento rápido, visualização recente por banco, transferências entre contas e divisão de transações.
-- **Transações recorrentes** — agendamento de receitas/despesas recorrentes que geram transações futuras automaticamente (comando `GenerateRecurringTransactions`).
 - **Importação de extratos** — upload de extratos de banco/cartão com extração automática das transações via OpenAI, para revisão antes de confirmar.
 - **Classificação de transações** — categorização assistida por IA, com fluxo de revisão/confirmação.
-- **Relatórios e dashboard** — patrimônio líquido, saldos por pessoa, faturas em aberto e transações recorrentes futuras em um só lugar.
+- **Relatórios e dashboard** — patrimônio líquido, saldos por pessoa, faturas em aberto em um só lugar.
 - **Valores a receber/pagar** — controle de valores devidos entre pessoas.
 
 ## Stack Tecnológica
@@ -71,7 +70,6 @@ npm run dev
 
 ## Comandos agendados
 
-- `php artisan app:generate-recurring-transactions` — gera transações a partir das regras recorrentes ativas.
 - `php artisan app:close-credit-card-invoices` — fecha faturas de cartão de crédito cujo ciclo já terminou.
 
 Certifique-se de que o scheduler do Laravel esteja rodando em produção (`php artisan schedule:run` via cron) para que esses comandos sejam executados automaticamente.
@@ -84,7 +82,7 @@ composer test
 
 ## Estrutura do projeto
 
-- `app/Models` — models Eloquent (Account, Transaction, CreditCard, Person, RecurringTransaction, etc.)
+- `app/Models` — models Eloquent (Account, Transaction, CreditCard, Person, etc.)
 - `app/Http/Controllers/Finance` — controllers dos recursos financeiros
 - `app/Services/StatementImport` — lógica de extração de extratos (assistida por IA)
 - `app/Services/TransactionClassification` — lógica de categorização de transações (assistida por IA)

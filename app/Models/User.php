@@ -27,8 +27,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
             'recurring_synced_month' => 'date',
+            'password' => 'hashed',
         ];
     }
 
@@ -60,11 +60,6 @@ class User extends Authenticatable
     public function transfers(): HasMany
     {
         return $this->hasMany(Transfer::class);
-    }
-
-    public function recurringTransactions(): HasMany
-    {
-        return $this->hasMany(RecurringTransaction::class);
     }
 
     public function creditCards(): HasMany

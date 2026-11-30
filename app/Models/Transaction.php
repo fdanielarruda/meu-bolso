@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'user_id', 'account_id', 'category_id', 'credit_card_invoice_id', 'recurring_transaction_id',
+    'user_id', 'account_id', 'category_id', 'credit_card_invoice_id',
     'invoice_payment_id', 'transfer_id', 'type', 'description', 'is_unknown', 'exclude_from_reports', 'reversed', 'amount', 'date',
     'installment_group_id', 'installment_number', 'installment_total', 'is_recurring', 'split_group_id',
 ])]
@@ -62,11 +62,6 @@ class Transaction extends Model
     public function creditCardInvoice(): BelongsTo
     {
         return $this->belongsTo(CreditCardInvoice::class);
-    }
-
-    public function recurringTransaction(): BelongsTo
-    {
-        return $this->belongsTo(RecurringTransaction::class);
     }
 
     public function invoicePayment(): BelongsTo

@@ -7,7 +7,6 @@ defineProps({
     balancesByPerson: Object,
     netWorth: String,
     openInvoices: Array,
-    upcomingRecurring: Array,
 });
 </script>
 
@@ -59,30 +58,6 @@ defineProps({
                                 {{ invoice.card.name }}
                             </Link>
                             <span class="font-medium text-gray-900">{{ formatMoney(invoice.total) }}</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="overflow-hidden bg-white border border-gray-200 sm:rounded-2xl">
-                    <h3 class="border-b px-4 py-3 font-medium text-gray-900 sm:px-6">Próximas recorrências (14 dias)</h3>
-                    <ul class="divide-y divide-gray-200">
-                        <li
-                            v-for="recurring in upcomingRecurring"
-                            :key="recurring.id"
-                            class="flex items-center justify-between px-4 py-3 sm:px-6"
-                        >
-                            <div>
-                                <p class="text-gray-900">{{ recurring.description }}</p>
-                                <p class="text-xs text-gray-500">
-                                    {{ formatDate(recurring.next_run_date) }} · {{ recurring.account.name }} · {{ recurring.person.name }}
-                                </p>
-                            </div>
-                            <span :class="recurring.type === 'income' ? 'text-green-600' : 'text-red-600'">
-                                {{ recurring.type === 'income' ? '+' : '-' }}{{ formatMoney(recurring.amount) }}
-                            </span>
-                        </li>
-                        <li v-if="upcomingRecurring.length === 0" class="px-4 py-6 text-sm text-gray-500">
-                            Nada previsto para os próximos 14 dias.
                         </li>
                     </ul>
                 </div>
