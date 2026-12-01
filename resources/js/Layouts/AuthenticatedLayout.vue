@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { Link } from '@inertiajs/vue3';
 
@@ -10,52 +10,50 @@ watch(sidebarCollapsed, (value) => {
     localStorage.setItem('sidebarCollapsed', value ? '1' : '0');
 });
 
-const mainLinks = [
-    { label: 'Dashboard', route: 'dashboard', active: 'dashboard' },
-    { label: 'Lançamento rápido', route: 'finance.transactions.quick', active: 'finance.transactions.quick' },
-    { label: 'Relatórios', route: 'finance.reports.index', active: 'finance.reports.*' },
-    { label: 'Quanto me devem', route: 'finance.owed.index', active: 'finance.owed.*' },
-    { label: 'Contas', route: 'finance.accounts.index', active: 'finance.accounts.*' },
+const menuGroups = [
     {
-        label: 'Transações',
-        route: 'finance.transactions.index',
-        active: ['finance.transactions.index', 'finance.transactions.create', 'finance.transactions.edit'],
+        title: null,
+        links: [
+            { label: 'Dashboard', route: 'dashboard', active: 'dashboard' },
+            { label: 'Relatórios', route: 'finance.reports.index', active: 'finance.reports.*' },
+            { label: 'Quanto me devem', route: 'finance.owed.index', active: 'finance.owed.*' },
+        ],
     },
     {
-        label: 'Cartões de crédito',
-        route: 'finance.credit-cards.index',
-        active: ['finance.credit-cards.index', 'finance.invoices.show'],
+        title: 'Movimentações',
+        links: [
+            { label: 'Lançamento rápido', route: 'finance.transactions.quick', active: 'finance.transactions.quick' },
+            {
+                label: 'Transações',
+                route: 'finance.transactions.index',
+                active: ['finance.transactions.index', 'finance.transactions.create', 'finance.transactions.edit'],
+            },
+            { label: 'Transferências', route: 'finance.transfers.index', active: 'finance.transfers.*' },
+            { label: 'Trocas', route: 'finance.swaps.index', active: 'finance.swaps.*' },
+        ],
     },
-    { label: 'Importar extrato', route: 'finance.statement-imports.create', active: 'finance.statement-imports.*' },
-    { label: 'Transferências', route: 'finance.transfers.index', active: 'finance.transfers.*' },
-    { label: 'Trocas', route: 'finance.swaps.index', active: 'finance.swaps.*' },
-    { label: 'Classificar com IA', route: 'finance.transaction-classification.index', active: 'finance.transaction-classification.*' },
+    {
+        title: 'Cartões e importação',
+        links: [
+            {
+                label: 'Cartões de crédito',
+                route: 'finance.credit-cards.index',
+                active: ['finance.credit-cards.index', 'finance.invoices.show'],
+            },
+            { label: 'Importar extrato', route: 'finance.statement-imports.create', active: 'finance.statement-imports.*' },
+            { label: 'Classificar com IA', route: 'finance.transaction-classification.index', active: 'finance.transaction-classification.*' },
+        ],
+    },
+    {
+        title: 'Cadastros',
+        links: [
+            { label: 'Contas', route: 'finance.accounts.index', active: 'finance.accounts.*' },
+            { label: 'Pessoas', route: 'finance.people.index', active: 'finance.people.*' },
+            { label: 'Instituições', route: 'finance.institutions.index', active: 'finance.institutions.*' },
+            { label: 'Categorias', route: 'finance.categories.index', active: 'finance.categories.*' },
+        ],
+    },
 ];
-
-const registrationLinks = [
-    { label: 'Pessoas', route: 'finance.people.index', active: 'finance.people.*' },
-    { label: 'Instituições', route: 'finance.institutions.index', active: 'finance.institutions.*' },
-    { label: 'Categorias', route: 'finance.categories.index', active: 'finance.categories.*' },
-];
-
-const menuClickCounts = reactive(JSON.parse(localStorage.getItem('menuClickCounts') ?? '{}'));
-
-function trackMenuClick(link) {
-    menuClickCounts[link.route] = (menuClickCounts[link.route] ?? 0) + 1;
-    localStorage.setItem('menuClickCounts', JSON.stringify(menuClickCounts));
-}
-
-function sortByClicks(links) {
-    return [...links].sort((a, b) => (menuClickCounts[b.route] ?? 0) - (menuClickCounts[a.route] ?? 0));
-}
-
-const sortedMainLinks = computed(() => {
-    const pinned = mainLinks.filter((link) => link.route === 'dashboard');
-    const rest = mainLinks.filter((link) => link.route !== 'dashboard');
-
-    return [...pinned, ...sortByClicks(rest)];
-});
-const sortedRegistrationLinks = computed(() => sortByClicks(registrationLinks));
 
 const isActive = (link) => {
     const patterns = Array.isArray(link.active) ? link.active : [link.active];
@@ -115,29 +113,16 @@ const linkClasses = (active) =>
                 </div>
 
                 <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-4">
-                    <div class="space-y-1">
-                        <Link
-                            v-for="link in sortedMainLinks"
-                            :key="link.route"
-                            :href="route(link.route)"
-                            :class="linkClasses(isActive(link))"
-                            @click="trackMenuClick(link)"
-                        >
-                            {{ link.label }}
-                        </Link>
-                    </div>
-
-                    <div>
-                        <p class="px-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                            Cadastros
+                    <div v-for="group in menuGroups" :key="group.title ?? 'main'">
+                        <p v-if="group.title" class="px-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                            {{ group.title }}
                         </p>
-                        <div class="mt-1 space-y-1">
+                        <div class="space-y-1" :class="{ 'mt-1': group.title }">
                             <Link
-                                v-for="link in sortedRegistrationLinks"
+                                v-for="link in group.links"
                                 :key="link.route"
                                 :href="route(link.route)"
                                 :class="linkClasses(isActive(link))"
-                                @click="trackMenuClick(link)"
                             >
                                 {{ link.label }}
                             </Link>
@@ -146,15 +131,7 @@ const linkClasses = (active) =>
                 </nav>
 
                 <div class="shrink-0 border-t border-gray-200 p-3">
-                    <div class="px-3 py-1">
-                        <div class="truncate text-sm font-medium text-gray-800">
-                            {{ $page.props.auth.user.name }}
-                        </div>
-                        <div class="truncate text-xs text-gray-500">
-                            {{ $page.props.auth.user.email }}
-                        </div>
-                    </div>
-                    <div class="mt-2 space-y-1">
+                    <div class="space-y-1">
                         <Link
                             :href="route('profile.edit')"
                             class="flex items-center rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
