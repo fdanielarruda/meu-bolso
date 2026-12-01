@@ -15,7 +15,7 @@ class CategoryController extends Controller
     public function index(): Response
     {
         return Inertia::render('Finance/Categories/Index', [
-            'categories' => Category::orderBy('type')->orderBy('name')->get(),
+            'categories' => Category::withCount('transactions')->orderBy('type')->orderBy('name')->get(),
         ]);
     }
 
