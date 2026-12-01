@@ -26,7 +26,7 @@ const mainLinks = [
         route: 'finance.credit-cards.index',
         active: ['finance.credit-cards.index', 'finance.invoices.show'],
     },
-    { label: 'Importar fatura', route: 'finance.statement-imports.create', active: 'finance.statement-imports.*' },
+    { label: 'Importar extrato', route: 'finance.statement-imports.create', active: 'finance.statement-imports.*' },
     { label: 'Transferências', route: 'finance.transfers.index', active: 'finance.transfers.*' },
     { label: 'Trocas', route: 'finance.swaps.index', active: 'finance.swaps.*' },
     { label: 'Classificar com IA', route: 'finance.transaction-classification.index', active: 'finance.transaction-classification.*' },

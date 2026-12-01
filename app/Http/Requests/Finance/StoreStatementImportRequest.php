@@ -34,6 +34,7 @@ class StoreStatementImportRequest extends FormRequest
             'items.*.date' => ['required', 'date'],
             'items.*.amount' => ['required', 'numeric', 'min:0.01'],
             'items.*.type' => ['required', Rule::in(['income', 'expense'])],
+            'items.*.transfer_account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', $userId)],
             'items.*.category_id' => ['nullable', Rule::exists('categories', 'id')->where('user_id', $userId)],
             'items.*.existing_transaction_ids' => ['nullable', 'array'],
             'items.*.existing_transaction_ids.*' => [Rule::exists('transactions', 'id')->where('user_id', $userId)],

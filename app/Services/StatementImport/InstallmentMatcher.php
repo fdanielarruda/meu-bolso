@@ -39,6 +39,7 @@ class InstallmentMatcher
                     'accounts' => $group->map(fn ($t) => $t->account?->name)->filter()->unique()->values()->all(),
                     'installment_number' => $first->installment_number,
                     'installment_total' => $first->installment_total,
+                    'is_recurring' => (bool) $first->is_recurring,
                 ];
             })
             ->values();
@@ -58,6 +59,12 @@ class InstallmentMatcher
             $matches[$index] = null;
 
             if (empty($item['installment_total']) || empty($item['installment_number'])) {
+                $matches[$index] = $this->matchRecurring($available, $item);
+
+                if ($matches[$index]) {
+                    $available->forget($matches[$index]['id']);
+                }
+
                 continue;
             }
 
@@ -65,9 +72,16 @@ class InstallmentMatcher
             $bestScore = 0;
 
             foreach ($available as $transaction) {
-                // Same installment of the same plan: number and total must match.
-                if ((int) $transaction['installment_total'] !== (int) $item['installment_total']
-                    || (int) $transaction['installment_number'] !== (int) $item['installment_number']) {
+                if ($transaction['is_recurring'] ?? false) {
+                    continue;
+                }
+
+                // Same installment number, unless the value is exactly the same: the
+                // AI can misread the number ("02/06" as "01/06") or the total, but
+                // an identical value inside the chosen invoice is the same charge.
+                $exactValue = abs((float) $transaction['amount'] - (float) $item['amount']) < 0.005;
+
+                if (! $exactValue && (int) $transaction['installment_number'] !== (int) $item['installment_number']) {
                     continue;
                 }
 
@@ -80,6 +94,8 @@ class InstallmentMatcher
                 }
 
                 $score = (1 - $difference / (self::MAX_AMOUNT_DIFFERENCE + 0.01)) * 100
+                    + ((int) $transaction['installment_total'] === (int) $item['installment_total'] ? 2 : 0)
+                    + ((int) $transaction['installment_number'] === (int) $item['installment_number'] ? 2 : 0)
                     + ($this->sameDescription($transaction['description'], $item['description']) ? 1 : 0)
                     + ($targetMonth && ($transaction['invoice_month'] ?? null) === $targetMonth ? 0.5 : 0);
 
@@ -96,6 +112,38 @@ class InstallmentMatcher
         }
 
         return $matches;
+    }
+
+    /**
+     * A recurring charge (subscription) on the statement: pair it with the
+     * recurring entry of the chosen invoice by name, or by an identical value.
+     */
+    private function matchRecurring(Collection $available, array $item): ?array
+    {
+        $best = null;
+        $bestScore = 0;
+
+        foreach ($available as $transaction) {
+            if (! ($transaction['is_recurring'] ?? false)) {
+                continue;
+            }
+
+            $difference = abs((float) $transaction['amount'] - (float) $item['amount']);
+            $sameName = $this->sameDescription($transaction['description'], $item['description']);
+
+            if (! $sameName && $difference >= 0.005) {
+                continue;
+            }
+
+            $score = ($sameName ? 100 : 0) + 1 / (1 + $difference);
+
+            if ($score > $bestScore) {
+                $best = $transaction;
+                $bestScore = $score;
+            }
+        }
+
+        return $best;
     }
 
     private function sameDescription(string $a, string $b): bool

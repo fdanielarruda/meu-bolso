@@ -130,20 +130,34 @@ const transferForm = useForm({
     is_movement_only: true,
 });
 
-const transferTargetGroups = computed(() => {
-    const groups = new Map();
+const targetAccounts = computed(() => visibleAccounts.value.filter((a) => a.id !== Number(form.account_id)));
 
-    for (const a of visibleAccounts.value) {
-        if (a.id === Number(form.account_id)) continue;
-        const label = bankLabel(a);
-        if (!groups.has(label)) groups.set(label, []);
-        groups.get(label).push(a);
-    }
-
-    return [...groups.entries()]
-        .map(([bank, accounts]) => ({ bank, accounts: accounts.sort((x, y) => accountLabel(x).localeCompare(accountLabel(y))) }))
-        .sort((a, b) => a.bank.localeCompare(b.bank));
+const targetBanks = computed(() => {
+    const seen = new Map();
+    for (const a of targetAccounts.value) seen.set(bankKey(a), bankLabel(a));
+    return [...seen.entries()].map(([key, label]) => ({ key, label })).sort((x, y) => x.label.localeCompare(y.label));
 });
+
+const targetBank = ref('');
+
+const accountsForTargetBank = computed(() =>
+    targetAccounts.value
+        .filter((a) => bankKey(a) === targetBank.value)
+        .sort((x, y) => (x.type === 'investment') - (y.type === 'investment') || (x.transient ?? false) - (y.transient ?? false))
+);
+
+watch(
+    [targetBanks, () => transferForm.to_account_id],
+    () => {
+        const chosen = props.accounts.find((a) => a.id === Number(transferForm.to_account_id));
+        if (chosen && bankKey(chosen) !== targetBank.value) {
+            targetBank.value = bankKey(chosen);
+        } else if (!targetBanks.value.some((b) => b.key === targetBank.value)) {
+            targetBank.value = targetBanks.value[0]?.key ?? '';
+        }
+    },
+    { immediate: true }
+);
 
 watch(
     () => form.account_id,
@@ -647,12 +661,40 @@ function toggleGroup(key) {
                     <!-- 4. Para onde (transferência) -->
                     <div v-if="mode === 'transfer'" class="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4">
                         <h3 class="text-sm font-semibold text-gray-700">Vai para</h3>
-                        <SelectInput id="to_account_id" v-model="transferForm.to_account_id" class="block w-full">
-                            <option value="" disabled>Escolha a conta de destino</option>
-                            <optgroup v-for="g in transferTargetGroups" :key="g.bank" :label="g.bank">
-                                <option v-for="a in g.accounts" :key="a.id" :value="a.id">{{ accountLabel(a) }}</option>
-                            </optgroup>
-                        </SelectInput>
+                        <div>
+                            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Banco</p>
+                            <div class="mt-1 flex flex-wrap gap-2">
+                                <button
+                                    v-for="b in targetBanks"
+                                    :key="b.key"
+                                    type="button"
+                                    class="rounded-md border px-3 py-1.5 text-sm font-medium"
+                                    :class="targetBank === b.key ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
+                                    @click="targetBank = b.key"
+                                >
+                                    {{ b.label }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">De quem é a conta</p>
+                            <div class="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                <button
+                                    v-for="a in accountsForTargetBank"
+                                    :key="a.id"
+                                    type="button"
+                                    class="rounded-md border px-3 py-2 text-left text-sm"
+                                    :class="Number(transferForm.to_account_id) === a.id ? 'border-indigo-600 bg-indigo-50 ring-1 ring-indigo-600' : 'border-gray-300 hover:bg-gray-50'"
+                                    @click="transferForm.to_account_id = a.id"
+                                >
+                                    <span class="block truncate font-medium text-gray-900">{{ accountLabel(a) }}</span>
+                                    <span v-if="a.balance !== null" class="block text-xs" :class="Number(a.balance) < 0 ? 'text-red-600' : 'text-gray-500'">
+                                        saldo {{ formatMoney(a.balance) }}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
                         <InputError :message="transferForm.errors.to_account_id" />
 
                         <label class="flex items-start gap-2 text-sm text-gray-600">

@@ -6,7 +6,7 @@ import SelectInput from '@/Components/SelectInput.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { formatDate, formatMoney } from '@/finance';
 import { Head, Link, router } from '@inertiajs/vue3';
-import html2canvas from 'html2canvas';
+import { toBlob } from 'html-to-image';
 import { computed, reactive, ref } from 'vue';
 
 const props = defineProps({
@@ -74,8 +74,7 @@ async function copyAsImage() {
     copyState.value = 'copying';
 
     try {
-        const canvas = await html2canvas(receiptContent.value, { backgroundColor: '#ffffff', scale: 2 });
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        const blob = await toBlob(receiptContent.value, { backgroundColor: '#ffffff', pixelRatio: 2 });
 
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
         copyState.value = 'copied';
@@ -92,16 +91,9 @@ async function copyAsImage() {
     <Head title="Quanto me devem" />
 
     <AuthenticatedLayout>
-        <template #header>
-            <div class="flex items-center justify-between">
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">Quanto me devem</h2>
-                <SecondaryButton @click="openReceipt">Resumo</SecondaryButton>
-            </div>
-        </template>
-
         <div class="py-12">
             <div class="mx-auto max-w-4xl space-y-6 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 gap-4 rounded-2xl bg-white p-5 border border-gray-200 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 rounded-2xl bg-white p-5 border border-gray-200 sm:grid-cols-[1fr_1fr_auto]">
                     <div>
                         <SelectInput v-model="filters.person_id" class="block w-full" @change="applyFilters">
                             <option value="">Todas as pessoas</option>
@@ -112,6 +104,8 @@ async function copyAsImage() {
                     <div>
                         <TextInput v-model="filters.month" type="month" class="block w-full" @change="applyFilters" />
                     </div>
+
+                    <SecondaryButton @click="openReceipt">Resumo</SecondaryButton>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -204,14 +198,28 @@ async function copyAsImage() {
                                 :key="index"
                                 class="flex items-center justify-between py-1.5 text-sm"
                             >
-                                <span class="text-gray-700">
-                                    {{ item.description }}
-                                    <span v-if="item.installment_total" class="text-xs text-gray-500">
-                                        ({{ item.installment_number }}/{{ item.installment_total }})
+                                <span class="flex items-center gap-1.5 text-gray-700">
+                                    <span>{{ item.description }}</span>
+                                    <span
+                                        v-if="item.installment_total"
+                                        class="h-5 whitespace-nowrap rounded-full bg-sky-50 px-2 text-xs font-medium leading-5 tabular-nums text-sky-700"
+                                    >
+                                        {{ item.installment_number }}/{{ item.installment_total }}
+                                    </span>
+                                    <span
+                                        v-if="item.split_total"
+                                        class="h-5 whitespace-nowrap rounded-full bg-amber-50 px-2 text-xs font-medium leading-5 tabular-nums text-amber-700"
+                                    >
+                                        {{ formatMoney(item.split_total) }}
                                     </span>
                                 </span>
-                                <span class="font-medium" :class="Number(item.amount) < 0 ? 'text-red-600' : 'text-gray-900'">
-                                    {{ formatMoney(item.amount) }}
+                                <span class="flex items-center gap-2">
+                                    <span
+                                        class="text-right font-medium tabular-nums"
+                                        :class="Number(item.amount) < 0 ? 'text-red-600' : 'text-gray-900'"
+                                    >
+                                        {{ formatMoney(item.amount) }}
+                                    </span>
                                 </span>
                             </li>
                             <li v-if="receiptItems.length === 0" class="py-4 text-sm text-gray-500">
@@ -227,6 +235,17 @@ async function copyAsImage() {
                             >
                                 {{ formatMoney(receiptTotal) }}
                             </span>
+                        </div>
+
+                        <div class="flex items-center gap-4 whitespace-nowrap text-xs text-gray-500">
+                            <p v-if="receiptItems.some((item) => item.installment_total)" class="flex items-center gap-2">
+                                <span class="h-5 shrink-0 whitespace-nowrap rounded-full bg-sky-50 px-2 font-medium leading-5 text-sky-700">1/10</span>
+                                Parcela
+                            </p>
+                            <p v-if="receiptItems.some((item) => item.split_total)" class="flex items-center gap-2">
+                                <span class="h-5 shrink-0 whitespace-nowrap rounded-full bg-amber-50 px-2 font-medium leading-5 text-amber-700">R$ 0,00</span>
+                                Total da compra dividida
+                            </p>
                         </div>
                     </div>
                 </div>

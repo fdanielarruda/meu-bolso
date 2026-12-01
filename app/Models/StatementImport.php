@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'user_id', 'kind', 'institution_id', 'credit_card_id', 'reference_month', 'account_id', 'original_filename', 'file_path',
-    'status', 'items', 'error_message', 'extracted_at', 'imported_at',
+    'status', 'items', 'draft', 'error_message', 'extracted_at', 'imported_at',
 ])]
 class StatementImport extends Model
 {
@@ -22,6 +22,7 @@ class StatementImport extends Model
         return [
             'status' => StatementImportStatus::class,
             'items' => 'array',
+            'draft' => 'array',
             'reference_month' => 'date',
             'extracted_at' => 'datetime',
             'imported_at' => 'datetime',

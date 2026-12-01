@@ -48,6 +48,7 @@ Route::middleware(['auth', 'verified'])->prefix('finance')->name('finance.')->gr
     Route::get('invoices/go', [CreditCardInvoiceController::class, 'go'])->name('invoices.go');
     Route::get('invoices/{invoice}', [CreditCardInvoiceController::class, 'show'])->name('invoices.show');
     Route::post('invoices/{invoice}/pay', [CreditCardInvoiceController::class, 'pay'])->name('invoices.pay');
+    Route::post('invoices/{invoice}/unpay', [CreditCardInvoiceController::class, 'unpay'])->name('invoices.unpay');
     Route::post('credit-cards/{creditCard}/purchases', [CreditCardInvoiceController::class, 'storePurchase'])->name('purchases.store');
     Route::put('installments/{transaction}', [CreditCardInvoiceController::class, 'updateInstallment'])->name('installments.update');
     Route::post('installments/{transaction}/reverse', [CreditCardInvoiceController::class, 'toggleReversed'])->name('installments.reverse');
@@ -57,6 +58,9 @@ Route::middleware(['auth', 'verified'])->prefix('finance')->name('finance.')->gr
     Route::get('statement-imports/create', [StatementImportController::class, 'create'])->name('statement-imports.create');
     Route::post('statement-imports', [StatementImportController::class, 'upload'])->name('statement-imports.upload');
     Route::get('statement-imports/{statementImport}', [StatementImportController::class, 'show'])->name('statement-imports.show');
+    Route::delete('statement-imports/{statementImport}', [StatementImportController::class, 'destroy'])->name('statement-imports.destroy');
     Route::post('statement-imports/{statementImport}/reextract', [StatementImportController::class, 'reextract'])->name('statement-imports.reextract');
+    Route::post('statement-imports/{statementImport}/draft', [StatementImportController::class, 'saveDraft'])->name('statement-imports.draft');
+    Route::post('statement-imports/{statementImport}/categorize', [StatementImportController::class, 'categorize'])->name('statement-imports.categorize');
     Route::post('statement-imports/{statementImport}/confirm', [StatementImportController::class, 'confirm'])->name('statement-imports.confirm');
 });

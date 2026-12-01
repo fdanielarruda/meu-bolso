@@ -18,7 +18,9 @@ class CreditCardFactory extends Factory
     public function definition(): array
     {
         return [
-            'account_id' => \App\Models\Account::factory()->creditCard(),
+            'user_id' => \App\Models\User::factory(),
+            'institution_id' => fn (array $attrs) => \App\Models\Institution::factory()->create(['user_id' => $attrs['user_id']])->id,
+            'name' => fake()->words(2, true),
             'payment_account_id' => null,
             'credit_limit' => fake()->randomFloat(2, 1000, 10000),
             'closing_day' => fake()->numberBetween(1, 28),

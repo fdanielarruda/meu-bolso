@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['credit_card_id', 'reference_month', 'closing_date', 'due_date', 'status', 'paid_at', 'paid_transaction_id'])]
 class CreditCardInvoice extends Model
@@ -115,5 +116,26 @@ class CreditCardInvoice extends Model
         ]);
 
         return $payments;
+    }
+
+    /**
+     * Undo a payment: removes the "Pagamento de Fatura" transactions and
+     * puts the invoice back to Closed (or Open if it hasn't closed yet).
+     */
+    public function unpay(): void
+    {
+        if ($this->status !== InvoiceStatus::Paid) {
+            throw new \RuntimeException('Invoice is not paid.');
+        }
+
+        DB::transaction(function () {
+            $this->paymentTransactions()->delete();
+
+            $this->update([
+                'status' => $this->closing_date->lt(Carbon::today()) ? InvoiceStatus::Closed : InvoiceStatus::Open,
+                'paid_at' => null,
+                'paid_transaction_id' => null,
+            ]);
+        });
     }
 }

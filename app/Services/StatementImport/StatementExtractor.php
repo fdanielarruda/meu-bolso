@@ -6,6 +6,7 @@ use App\Enums\TransactionType;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Process;
 use OpenAI\Exceptions\ErrorException;
 use OpenAI\Exceptions\RateLimitException;
 use OpenAI\Exceptions\TransporterException;
@@ -35,7 +36,7 @@ class StatementExtractor
                 'input' => [[
                     'role' => 'user',
                     'content' => [
-                        $this->fileContent($pdfContents, $filename),
+                        ...$this->fileContent($pdfContents, $filename),
                         [
                             'type' => 'input_text',
                             'text' => $this->userPrompt($categories, $kind),
@@ -83,24 +84,93 @@ class StatementExtractor
         }
     }
 
-    private function fileContent(string $contents, string $filename): array
+    /**
+     * Plain text of the document, when it can be read without OCR: CSV/TXT as
+     * is, PDFs through pdftotext (layout preserved). Null for scanned PDFs or
+     * when pdftotext isn't installed.
+     */
+    public function documentText(string $contents, string $filename): ?string
     {
         if (in_array(strtolower(pathinfo($filename, PATHINFO_EXTENSION)), ['csv', 'txt'], true)) {
-            if (! mb_check_encoding($contents, 'UTF-8')) {
-                $contents = mb_convert_encoding($contents, 'UTF-8', 'ISO-8859-1');
-            }
-
-            return [
-                'type' => 'input_text',
-                'text' => "Conteúdo do arquivo CSV \"{$filename}\":\n\n".$contents,
-            ];
+            return mb_check_encoding($contents, 'UTF-8') ? $contents : mb_convert_encoding($contents, 'UTF-8', 'ISO-8859-1');
         }
 
-        return [
+        $tmp = tempnam(sys_get_temp_dir(), 'stmt');
+
+        try {
+            file_put_contents($tmp, $contents);
+            $result = Process::run(['pdftotext', '-layout', $tmp, '-']);
+            $text = $result->successful() ? trim($result->output()) : '';
+
+            return mb_strlen($text) >= 200 ? $text : null;
+        } catch (\Throwable) {
+            return null;
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    /** @return array<int, array<string, string>> */
+    private function fileContent(string $contents, string $filename): array
+    {
+        $text = $this->documentText($contents, $filename);
+        $isCsv = in_array(strtolower(pathinfo($filename, PATHINFO_EXTENSION)), ['csv', 'txt'], true);
+
+        // Reading the text is far more reliable than reading the page image:
+        // numbers and installments are copied, not guessed. Scanned PDFs fall back to the file.
+        if ($text !== null) {
+            return [[
+                'type' => 'input_text',
+                'text' => ($isCsv ? "Conteúdo do arquivo CSV \"{$filename}\":" : "Texto extraído do PDF \"{$filename}\" (layout preservado; copie valores, datas e parcelas exatamente como aparecem):")."\n\n".$text,
+            ]];
+        }
+
+        $images = $this->pageImages($contents);
+
+        if ($images) {
+            return [['type' => 'input_text', 'text' => 'O PDF "'.$filename.'" não tem texto; as páginas a seguir são imagens. Leia com atenção, copiando valores, datas e parcelas exatamente como aparecem (ex.: "03/03" é parcela 3 de 3). As páginas podem ter os lançamentos em DUAS COLUNAS (esquerda e direita): leia a coluna da esquerda inteira, de cima a baixo, e depois a da direita; não pule nenhuma. Confira cada valor dígito a dígito.'], ...$images];
+        }
+
+        return [[
             'type' => 'input_file',
             'filename' => $filename,
             'file_data' => 'data:application/pdf;base64,'.base64_encode($contents),
-        ];
+        ]];
+    }
+
+    /**
+     * Pages of an image-only PDF (e.g. "Print to PDF" of a web page) rendered
+     * as sharp PNGs, which the model reads far better than the raw file.
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function pageImages(string $contents): array
+    {
+        $dir = sys_get_temp_dir().'/stmt-'.bin2hex(random_bytes(6));
+        mkdir($dir);
+
+        try {
+            file_put_contents("{$dir}/in.pdf", $contents);
+            $result = Process::run(['pdftoppm', '-r', '220', '-png', '-l', '12', "{$dir}/in.pdf", "{$dir}/page"]);
+
+            if (! $result->successful()) {
+                return [];
+            }
+
+            $files = glob("{$dir}/page-*.png") ?: [];
+            sort($files);
+
+            return array_map(fn (string $file) => [
+                'type' => 'input_image',
+                'image_url' => 'data:image/png;base64,'.base64_encode(file_get_contents($file)),
+                'detail' => 'high',
+            ], $files);
+        } catch (\Throwable) {
+            return [];
+        } finally {
+            array_map('unlink', glob("{$dir}/*") ?: []);
+            @rmdir($dir);
+        }
     }
 
     private function normalize(array $item, Collection $categoriesByName, string $kind): array
@@ -208,6 +278,10 @@ class StatementExtractor
               "Parc 3/12"), preencha "installment_number" e "installment_total" com esses
               números e remova esse sufixo de "description". Caso contrário, ambos devem
               ser null.
+            - Copie os números da parcela EXATAMENTE como estão escritos no documento.
+              Nunca deduza, estime ou invente o total de parcelas: se não estiver
+              legível, deixe ambos null.
+            - Copie a descrição literalmente do documento; não complete nem reescreva.
             - "date" é a data do lançamento como aparece na fatura, no formato AAAA-MM-DD
               (use o mês/ano de referência da fatura para inferir o ano quando a linha só
               tiver dia/mês).

@@ -116,16 +116,17 @@ class CreditCard extends Model
     {
         $referenceMonth = $month->copy()->startOfMonth();
 
-        return $this->invoices()->firstOrCreate(
-            ['reference_month' => $referenceMonth->toDateString()],
-            [
+        // whereDate (not firstOrCreate on the raw value) so the lookup also
+        // matches on SQLite, which stores the date cast with a time part.
+        return $this->invoices()->whereDate('reference_month', $referenceMonth->toDateString())->first()
+            ?? $this->invoices()->create([
+                'reference_month' => $referenceMonth->toDateString(),
                 'closing_date' => $this->due_day > $this->closing_day
                     ? $this->dayInMonth($referenceMonth, $this->closing_day)
                     : $this->dayInMonth($referenceMonth->copy()->subMonthNoOverflow(), $this->closing_day),
                 'due_date' => $this->dayInMonth($referenceMonth, $this->due_day),
                 'status' => InvoiceStatus::Open,
-            ]
-        );
+            ]);
     }
 
     public function currentInvoice(): ?CreditCardInvoice

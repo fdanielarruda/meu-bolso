@@ -1,14 +1,26 @@
 <script setup>
 import Modal from '@/Components/Modal.vue';
 import { formatMoney } from '@/finance';
+import { computed, ref, watch } from 'vue';
 
-defineProps({
+const props = defineProps({
     show: Boolean,
     row: { type: Object, default: null },
     takenIds: { type: Array, default: () => [] },
+    relevant: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['close', 'select']);
+
+const showAll = ref(false);
+
+watch(() => props.show, () => (showAll.value = false));
+
+/* The candidates that actually look like this line; the rest is noise. */
+const sameNumber = computed(() => [...props.relevant].sort((a, b) => Math.abs(a.amount - props.row.amount) - Math.abs(b.amount - props.row.amount)));
+
+const others = computed(() => (props.row?.installment_candidates ?? []).filter((c) => !sameNumber.value.includes(c)));
+const listed = computed(() => (showAll.value ? [...sameNumber.value, ...others.value] : sameNumber.value));
 
 const formatDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 </script>
@@ -18,10 +30,10 @@ const formatDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
         <div v-if="row" class="p-5">
             <div class="flex items-start justify-between gap-4">
                 <div>
-                    <h3 class="text-lg font-semibold text-gray-900">Vincular parcela existente</h3>
+                    <h3 class="text-lg font-semibold text-gray-900">Vincular lançamento existente</h3>
                     <p class="mt-1 text-sm text-gray-500">
                         Da fatura: <span class="font-medium text-gray-800">{{ row.description }}</span>
-                        · parcela {{ row.installment_number }}/{{ row.installment_total }}
+                        <template v-if="row.installment_number && row.installment_total">· parcela {{ row.installment_number }}/{{ row.installment_total }}</template>
                         · <span class="font-medium text-gray-800">{{ formatMoney(row.amount) }}</span>
                     </p>
                 </div>
@@ -34,7 +46,7 @@ const formatDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 
             <div class="mt-4 max-h-[50vh] space-y-2 overflow-y-auto pr-1">
                 <button
-                    v-for="c in row.installment_candidates"
+                    v-for="c in listed"
                     :key="c.id"
                     type="button"
                     :disabled="takenIds.includes(c.id)"
@@ -52,7 +64,7 @@ const formatDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
                     </div>
                     <div class="mt-1 flex items-center gap-2 text-xs text-gray-500">
                         <span class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700">
-                            Parcela {{ c.installment_number }}/{{ c.installment_total }}
+                            {{ c.is_recurring ? 'Recorrente' : `Parcela ${c.installment_number}/${c.installment_total}` }}
                         </span>
                         <span>compra em {{ formatDate(c.date) }}</span>
                         <span v-for="name in c.accounts" :key="name" class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">{{ name }}</span>
@@ -63,9 +75,17 @@ const formatDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
                     </div>
                 </button>
 
-                <p v-if="!row.installment_candidates.length" class="py-6 text-center text-sm text-gray-400">
-                    Nenhuma parcela de {{ row.installment_total }}x cadastrada neste mês
+                <p v-if="!listed.length" class="py-6 text-center text-sm text-gray-400">
+                    Nada parecido cadastrado na fatura escolhida
                 </p>
+                <button
+                    v-if="others.length"
+                    type="button"
+                    class="w-full py-1 text-center text-xs text-gray-500 hover:text-gray-800"
+                    @click="showAll = !showAll"
+                >
+                    {{ showAll ? 'Ocultar os outros' : `Mostrar todos os outros (${others.length})` }}
+                </button>
             </div>
 
             <button

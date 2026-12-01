@@ -92,6 +92,16 @@ function payInvoice() {
     payForm.post(route('finance.invoices.pay', props.invoice.id), { preserveScroll: true });
 }
 
+const unpayForm = useForm({});
+
+function unpayInvoice() {
+    if (!confirm('Cancelar o pagamento? As transações de "Pagamento de Fatura" serão excluídas e a fatura voltará a ficar em aberto.')) {
+        return;
+    }
+
+    unpayForm.post(route('finance.invoices.unpay', props.invoice.id), { preserveScroll: true });
+}
+
 /* ---------- Nova compra ---------- */
 
 const form = useForm({
@@ -656,6 +666,9 @@ const groupedByDay = computed(() => {
                             <PrimaryButton v-if="invoice.status !== 'paid'" :disabled="payForm.processing" @click="payInvoice">
                                 Pagar fatura
                             </PrimaryButton>
+                            <SecondaryButton v-else :disabled="unpayForm.processing" @click="unpayInvoice">
+                                Cancelar pagamento
+                            </SecondaryButton>
                         </div>
                     </div>
                 </div>

@@ -28,6 +28,13 @@ return new class extends Migration
             where accounts.id = credit_cards.account_id
         ');
 
+        // SQLite can't drop a column that still has an index on it.
+        if (DB::getDriverName() === 'sqlite') {
+            Schema::table('credit_cards', function (Blueprint $table) {
+                $table->dropUnique(['account_id']);
+            });
+        }
+
         Schema::table('credit_cards', function (Blueprint $table) {
             $table->dropConstrainedForeignId('account_id');
             $table->unsignedBigInteger('user_id')->nullable(false)->change();

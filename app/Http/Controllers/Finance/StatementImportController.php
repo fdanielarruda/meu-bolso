@@ -14,6 +14,8 @@ use App\Models\CreditCard;
 use App\Models\Institution;
 use App\Models\StatementImport;
 use App\Models\Transaction;
+use App\Models\Transfer;
+use Illuminate\Http\Request;
 use App\Support\Money;
 use App\Services\StatementImport\InstallmentMatcher;
 use App\Services\StatementImport\StatementExtractor;
@@ -34,6 +36,22 @@ class StatementImportController extends Controller
     public function create(): Response
     {
         return Inertia::render('Finance/StatementImports/Create', [
+            'inProgress' => StatementImport::with(['institution:id,name', 'creditCard:id,name'])
+                ->where('status', '!=', StatementImportStatus::Imported)
+                ->latest()
+                ->get()
+                ->map(fn (StatementImport $import) => [
+                    'id' => $import->id,
+                    'filename' => $import->original_filename,
+                    'status' => $import->status->value,
+                    'status_label' => $import->status->label(),
+                    'institution' => $import->institution?->name,
+                    'card' => $import->creditCard?->name,
+                    'kind' => $import->kind,
+                    'items_count' => count($import->items ?? []),
+                    'has_draft' => $import->draft !== null,
+                    'created_at' => $import->created_at->toIso8601String(),
+                ]),
             'institutions' => Institution::orderBy('name')->get(['id', 'name']),
             'creditCards' => CreditCard::orderBy('name')->get(['id', 'name', 'institution_id'])->map(fn (CreditCard $card) => [
                 'id' => $card->id,
@@ -117,7 +135,19 @@ class StatementImportController extends Controller
             'items' => $isReviewable
                 ? $this->flagDuplicates($statementImport, $statementImport->items ?? [])
                 : ($statementImport->items ?? []),
+            'draft' => $isReviewable ? $statementImport->draft : null,
             'owners' => $owners,
+            'transferAccounts' => $statementImport->kind === 'credit' ? [] : Account::with(['institution:id,name', 'person:id,name'])
+                ->where('type', '!=', AccountType::CreditCard)
+                ->whereNull('archived_at')
+                ->orderBy('name')
+                ->get()->map(fn (Account $a) => [
+                    'id' => $a->id,
+                    'name' => $a->name,
+                    'institution' => $a->institution?->only(['id', 'name']),
+                    'person' => $a->person?->only(['id', 'name']),
+                    'balance' => $a->balance(),
+                ]),
             'categories' => Category::orderBy('name')->get(),
         ]);
     }
@@ -133,6 +163,84 @@ class StatementImportController extends Controller
         $this->runExtraction($statementImport);
 
         return Redirect::route('finance.statement-imports.show', $statementImport);
+    }
+
+    /**
+     * Keep the review work in progress (edited rows, order, reference month)
+     * so a reload doesn't lose it. Nothing is created from a draft.
+     */
+    public function saveDraft(Request $request, StatementImport $statementImport): \Illuminate\Http\JsonResponse
+    {
+        $this->abortIfAlreadyImported($statementImport);
+
+        $data = $request->validate([
+            'rows' => ['present', 'array', 'max:2000'],
+            'deleted' => ['nullable', 'array', 'max:2000'],
+            'order' => ['nullable', 'array', 'max:2000'],
+            'reference_month' => ['nullable', 'string', 'max:7'],
+        ]);
+
+        $statementImport->update(['draft' => $data]);
+
+        return response()->json(['saved_at' => now()->toIso8601String()]);
+    }
+
+    /**
+     * Suggest categories from the descriptions as currently edited on the
+     * review screen. Returns category ids keyed by the row's position in the
+     * request; nothing is saved.
+     */
+    public function categorize(Request $request, StatementImport $statementImport): \Illuminate\Http\JsonResponse
+    {
+        $this->abortIfAlreadyImported($statementImport);
+
+        $data = $request->validate([
+            'rows' => ['required', 'array', 'min:1', 'max:500'],
+            'rows.*.description' => ['required', 'string', 'max:255'],
+            'rows.*.type' => ['required', 'in:income,expense'],
+            'rows.*.amount' => ['required', 'numeric'],
+            'rows.*.date' => ['required', 'date'],
+        ]);
+
+        $transactions = collect($data['rows'])->values()->map(function (array $row, int $position) {
+            $transaction = new Transaction([
+                'description' => $row['description'],
+                'type' => $row['type'],
+                'amount' => $row['amount'],
+                'date' => $row['date'],
+            ]);
+            $transaction->id = $position;
+
+            return $transaction;
+        });
+
+        try {
+            $suggestions = (new \App\Services\TransactionClassification\TransactionClassifier)
+                ->classify($transactions, Category::orderBy('name')->get());
+        } catch (RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], HttpResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return response()->json([
+            'categories' => collect($suggestions)->pluck('category_id', 'transaction_id'),
+        ]);
+    }
+
+    /**
+     * Discard an import that was never confirmed, along with its stored file.
+     * Imported ones are kept: they back the transactions they created.
+     */
+    public function destroy(StatementImport $statementImport): RedirectResponse
+    {
+        $this->abortIfAlreadyImported($statementImport);
+
+        if ($statementImport->file_path) {
+            Storage::delete($statementImport->file_path);
+        }
+
+        $statementImport->delete();
+
+        return Redirect::route('finance.statement-imports.create');
     }
 
     public function confirm(StoreStatementImportRequest $request, StatementImport $statementImport): RedirectResponse
@@ -177,13 +285,43 @@ class StatementImportController extends Controller
                             : round((float) $item['amount'] * ($currentTotal > 0 ? (float) $share->amount / $currentTotal : 1 / $shares->count()), 2);
                         $remaining = round($remaining - $amount, 2);
 
+                        $newAmount = number_format($amount, 2, '.', '');
+
+                        // The charged value is the new price: the installments
+                        // still to come in this plan follow it.
+                        if ($share->installment_group_id && $share->installment_number) {
+                            Transaction::where('user_id', $userId)
+                                ->where('installment_group_id', $share->installment_group_id)
+                                ->where('installment_number', '>', $share->installment_number)
+                                ->update(['amount' => $newAmount]);
+                        }
+
                         $share->update([
                             'date' => $item['date'],
-                            'amount' => number_format($amount, 2, '.', ''),
+                            'amount' => $newAmount,
                             // The statement decides which invoice the installment belongs to.
                             ...($invoice ? ['credit_card_invoice_id' => $invoice->id] : []),
                         ]);
                     }
+
+                    continue;
+                }
+
+                if (! $isCredit && ! empty($item['transfer_account_id'])) {
+                    $ownerId = $item['account_ids'][0];
+                    $otherId = (int) $item['transfer_account_id'];
+                    abort_if($otherId === (int) $ownerId, HttpResponse::HTTP_UNPROCESSABLE_ENTITY, 'A transferência precisa ser entre contas diferentes.');
+                    $outgoing = $item['type'] === 'expense';
+
+                    Transfer::createBetween([
+                        'user_id' => $userId,
+                        'from_account_id' => $outgoing ? $ownerId : $otherId,
+                        'to_account_id' => $outgoing ? $otherId : $ownerId,
+                        'amount' => $item['amount'],
+                        'date' => $item['date'],
+                        'description' => $item['description'],
+                        'is_movement_only' => true,
+                    ]);
 
                     continue;
                 }
@@ -260,9 +398,13 @@ class StatementImportController extends Controller
                 kind: $import->kind,
             );
 
+            $result['items'] = $this->flagSuspectInstallments($result['items'], $contents, $import->original_filename);
+
             $import->update([
                 'status' => StatementImportStatus::Extracted,
                 'items' => $result['items'],
+                // A fresh reading replaces any saved review work.
+                'draft' => null,
                 'reference_month' => $import->reference_month?->toDateString() ?? $this->alignReferenceMonth($import, $result),
                 'error_message' => null,
                 'extracted_at' => now(),
@@ -273,6 +415,37 @@ class StatementImportController extends Controller
                 'error_message' => $exception->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * The AI can misread an installment (e.g. "03/03" read as "03/10"). When the
+     * document text is available, flag items whose "n/total" doesn't appear in it.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    private function flagSuspectInstallments(array $items, string $contents, string $filename): array
+    {
+        $text = (new StatementExtractor)->documentText($contents, $filename);
+
+        if ($text === null) {
+            return $items;
+        }
+
+        return array_map(function (array $item) use ($text) {
+            // Brazilian formats: 1.056,30 or 1056,30.
+            $amount = (float) $item['amount'];
+            $item['amount_suspect'] = ! str_contains($text, number_format($amount, 2, ',', '.'))
+                && ! str_contains($text, number_format($amount, 2, ',', ''))
+                && ! str_contains($text, number_format($amount, 2, '.', ''));
+
+            if (! empty($item['installment_total'])) {
+                $pattern = '/(?<!\d)0*'.(int) $item['installment_number'].'\s*\/\s*0*'.(int) $item['installment_total'].'(?!\d)/';
+                $item['installment_suspect'] = ! preg_match($pattern, $text);
+            }
+
+            return $item;
+        }, $items);
     }
 
     /**
@@ -331,6 +504,7 @@ class StatementImportController extends Controller
                 'id' => $account->id,
                 'name' => $account->name,
                 'transient' => $account->transient,
+                'balance' => $account->balance(),
                 'person' => $account->person?->only(['id', 'name']),
             ]);
     }
@@ -366,14 +540,11 @@ class StatementImportController extends Controller
         $installments = $import->kind === 'credit' && $import->reference_month
             ? Transaction::query()
                 ->with(['account:id,name', 'creditCardInvoice:id,reference_month'])
-                // The installment may sit on a neighbouring invoice when the
-                // bank and the system disagree on which month it belongs to.
+                // Only the invoice chosen for this import: its installments are the ones to link.
                 ->whereIn('credit_card_invoice_id', $import->creditCard?->invoices()
-                    ->whereBetween('reference_month', [
-                        $import->reference_month->copy()->subMonthNoOverflow()->startOfMonth(),
-                        $import->reference_month->copy()->addMonthNoOverflow()->startOfMonth(),
-                    ])->select('id') ?? [])
-                ->whereNotNull('installment_total')
+                    ->whereDate('reference_month', $import->reference_month)
+                    ->select('id') ?? [])
+                ->where(fn ($q) => $q->whereNotNull('installment_total')->orWhere('is_recurring', true))
                 ->get()
             : collect();
 
@@ -381,12 +552,47 @@ class StatementImportController extends Controller
         $units = $matcher->units($installments);
         $matches = $matcher->match($units, $items, $import->reference_month?->format('Y-m'));
 
-        return array_map(function (array $item, int $index) use ($existing, $matches, $units) {
+        // Transactions already registered on this bank's accounts, to flag a line
+        // that may be the same movement (same amount, within 3 days).
+        $transfers = $import->kind === 'credit' || ! $items
+            ? collect()
+            : Transaction::query()
+                ->with(['account:id,name', 'transfer.fromAccount:id,name', 'transfer.toAccount:id,name'])
+                ->whereNull('credit_card_invoice_id')
+                ->whereIn('account_id', Account::where('institution_id', $import->institution_id)->select('id'))
+                ->whereBetween('date', [
+                    Carbon::parse(min(array_column($items, 'statement_date')))->subDays(3)->toDateString(),
+                    Carbon::parse(max(array_column($items, 'statement_date')))->addDays(3)->toDateString(),
+                ])
+                ->get();
+
+        return array_map(function (array $item, int $index) use ($existing, $matches, $units, $transfers) {
+            $item['transfer_matches'] = $transfers
+                ->filter(fn ($t) => abs((float) $t->amount - (float) $item['amount']) < 0.005
+                    && abs($t->date->diffInDays(Carbon::parse($item['statement_date']), false)) <= 3)
+                ->map(fn ($t) => [
+                    'id' => $t->id,
+                    'date' => $t->date->toDateString(),
+                    'amount' => $t->amount,
+                    'description' => $t->description,
+                    'type' => $t->type->value ?? $t->type,
+                    'account' => $t->account?->name,
+                    'from' => $t->transfer?->fromAccount?->name,
+                    'to' => $t->transfer?->toAccount?->name,
+                ])
+                ->values()
+                ->all();
+
             $key = mb_strtolower($item['statement_date'].'|'.$item['amount'].'|'.$item['description']);
             $match = $matches[$index] ?? null;
             $item['existing_transaction_id'] = $match['id'] ?? null;
+            $hasInstallment = ! empty($item['installment_total']) && ! empty($item['installment_number']);
             $item['installment_candidates'] = $units
-                ->filter(fn ($u) => (int) $u['installment_total'] === (int) ($item['installment_total'] ?? 0))
+                ->filter(fn ($u) => ($u['is_recurring'] ?? false)
+                    || ($hasInstallment && (
+                        (int) $u['installment_total'] === (int) $item['installment_total']
+                        || (int) $u['installment_number'] === (int) $item['installment_number']
+                        || abs((float) $u['amount'] - (float) $item['amount']) < 0.005)))
                 ->values()
                 ->all();
             $item['possible_duplicate'] = ! $match && $existing->has($key);

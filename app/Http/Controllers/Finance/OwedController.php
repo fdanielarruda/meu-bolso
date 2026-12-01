@@ -40,7 +40,7 @@ class OwedController extends Controller
             ->orderBy('name')
             ->get()
             ->map(function (CreditCard $card) use ($monthStart, $personId) {
-                $invoice = $card->invoices()->where('reference_month', $monthStart->toDateString())->first();
+                $invoice = $card->invoices()->whereDate('reference_month', $monthStart->toDateString())->first();
 
                 $total = '0.00';
                 if ($invoice) {
@@ -89,11 +89,21 @@ class OwedController extends Controller
         $items = CreditCard::where('user_id', $request->user()->id)
             ->get()
             ->flatMap(function (CreditCard $card) use ($monthStart, $personId) {
-                $invoice = $card->invoices()->where('reference_month', $monthStart->toDateString())->first();
+                $invoice = $card->invoices()->whereDate('reference_month', $monthStart->toDateString())->first();
 
                 if (! $invoice) {
                     return collect();
                 }
+
+                $splitTotals = $invoice->transactions()
+                    ->whereNotNull('split_group_id')
+                    ->where('reversed', false)
+                    ->get()
+                    ->groupBy('split_group_id')
+                    ->map(fn ($group) => [
+                        'count' => $group->count(),
+                        'total' => $group->reduce(fn ($carry, $t) => Money::add($carry, (string) $t->amount), '0.00'),
+                    ]);
 
                 return $invoice->transactions()
                     ->when($personId, fn ($q) => $q->whereHas('account', fn ($accountQuery) => $accountQuery->where('person_id', $personId)))
@@ -102,12 +112,18 @@ class OwedController extends Controller
                     ->orderBy('installment_number')
                     ->orderBy('id')
                     ->get()
-                    ->map(fn ($transaction) => [
-                        'description' => $transaction->description,
-                        'installment_number' => $transaction->installment_number,
-                        'installment_total' => $transaction->installment_total,
-                        'amount' => $transaction->amount,
-                    ]);
+                    ->map(function ($transaction) use ($splitTotals) {
+                        $split = $transaction->split_group_id ? $splitTotals->get($transaction->split_group_id) : null;
+                        $isSplit = $split && $split['count'] > 1;
+
+                        return [
+                            'description' => $transaction->description,
+                            'installment_number' => $transaction->installment_number,
+                            'installment_total' => $transaction->installment_total,
+                            'amount' => $transaction->amount,
+                            'split_total' => $isSplit ? $split['total'] : null,
+                        ];
+                    });
             })
             ->values();
 
@@ -125,10 +141,11 @@ class OwedController extends Controller
 
         $accountItems = $accountsOwed !== '0.00'
             ? collect([[
-                'description' => 'Contas correntes',
+                'description' => 'Débito em Conta Corrente',
                 'installment_number' => null,
                 'installment_total' => null,
                 'amount' => $accountsOwed,
+                'split_total' => null,
             ]])
             : collect();
 

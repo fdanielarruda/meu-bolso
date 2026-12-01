@@ -46,10 +46,11 @@ class AccountBalanceTest extends TestCase
         $from = Account::factory()->for($user)->for($person)->create(['initial_balance' => 300]);
         $to = Account::factory()->for($user)->for($person)->create(['initial_balance' => 0]);
 
-        Transfer::create([
+        Transfer::createBetween([
             'user_id' => $user->id,
             'from_account_id' => $from->id,
             'to_account_id' => $to->id,
+            'description' => null,
             'amount' => 120,
             'date' => now(),
         ]);

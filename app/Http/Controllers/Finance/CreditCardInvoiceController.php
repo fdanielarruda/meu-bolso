@@ -111,6 +111,17 @@ class CreditCardInvoiceController extends Controller
         return Redirect::back();
     }
 
+    public function unpay(Request $request, CreditCardInvoice $invoice): RedirectResponse
+    {
+        $this->authorizeInvoice($request, $invoice);
+
+        abort_if($invoice->status !== \App\Enums\InvoiceStatus::Paid, HttpResponse::HTTP_UNPROCESSABLE_ENTITY);
+
+        $invoice->unpay();
+
+        return Redirect::back();
+    }
+
     public function storePurchase(Request $request, CreditCard $creditCard): RedirectResponse
     {
         abort_if($creditCard->user_id !== $request->user()->id, HttpResponse::HTTP_FORBIDDEN);
@@ -498,7 +509,7 @@ class CreditCardInvoiceController extends Controller
     private function authorizeInvoice(Request $request, CreditCardInvoice $invoice): void
     {
         abort_if(
-            $invoice->creditCard->user_id !== $request->user()->id,
+            $invoice->creditCard?->user_id !== $request->user()->id,
             HttpResponse::HTTP_FORBIDDEN
         );
     }
