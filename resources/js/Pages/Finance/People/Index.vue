@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import InputError from '@/Components/InputError.vue';
@@ -47,8 +48,8 @@ function submit() {
     }
 }
 
-function destroy(person) {
-    if (confirm(`Remover "${person.name}"? Isso só é possível se não houver contas vinculadas.`)) {
+async function destroy(person) {
+    if (await confirmDialog({ title: 'Remover pessoa', message: `Remover "${person.name}"? Isso só é possível se não houver contas vinculadas.`, confirmLabel: 'Remover', danger: true })) {
         useForm({}).delete(route('finance.people.destroy', person.id), { preserveScroll: true });
     }
 }

@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -46,8 +47,8 @@ function submit() {
     }
 }
 
-function destroy(institution) {
-    if (confirm(`Remover "${institution.name}"?`)) {
+async function destroy(institution) {
+    if (await confirmDialog({ title: 'Remover instituição', message: `Remover "${institution.name}"?`, confirmLabel: 'Remover', danger: true })) {
         useForm({}).delete(route('finance.institutions.destroy', institution.id), { preserveScroll: true });
     }
 }

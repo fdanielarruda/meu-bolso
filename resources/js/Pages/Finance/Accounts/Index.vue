@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import InputError from '@/Components/InputError.vue';
@@ -87,8 +88,8 @@ function submit() {
     }
 }
 
-function destroy(account) {
-    if (confirm(`Arquivar a conta "${account.name}"?`)) {
+async function destroy(account) {
+    if (await confirmDialog({ title: 'Arquivar conta', message: `Arquivar a conta "${account.name}"?`, confirmLabel: 'Arquivar', danger: true })) {
         useForm({}).delete(route('finance.accounts.destroy', account.id), { preserveScroll: true });
     }
 }

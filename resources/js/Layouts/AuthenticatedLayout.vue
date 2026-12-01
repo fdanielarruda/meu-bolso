@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue';
+import ConfirmDialog from '@/Components/ConfirmDialog.vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { Link } from '@inertiajs/vue3';
 
@@ -184,6 +185,7 @@ const linkClasses = (active) =>
                 <main class="flex-1">
                     <slot />
                 </main>
+                <ConfirmDialog />
             </div>
         </div>
     </div>

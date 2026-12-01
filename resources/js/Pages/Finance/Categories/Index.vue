@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -65,8 +66,8 @@ function submit() {
     }
 }
 
-function destroy(category) {
-    if (confirm(`Remover "${category.name}"?`)) {
+async function destroy(category) {
+    if (await confirmDialog({ title: 'Remover categoria', message: `Remover "${category.name}"?`, confirmLabel: 'Remover', danger: true })) {
         useForm({}).delete(route('finance.categories.destroy', category.id), { preserveScroll: true });
     }
 }

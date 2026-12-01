@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import InputError from '@/Components/InputError.vue';
@@ -84,8 +85,8 @@ function monthLabel(dateString) {
 
 const payForm = useForm({});
 
-function payInvoice() {
-    if (!confirm('Pagar esta fatura? Será lançada uma transação de "Pagamento de Fatura" em cada conta usada nas compras.')) {
+async function payInvoice() {
+    if (!(await confirmDialog({ title: 'Pagar fatura', message: 'Será lançada uma transação de "Pagamento de Fatura" em cada conta usada nas compras.', confirmLabel: 'Pagar' }))) {
         return;
     }
 
@@ -94,8 +95,8 @@ function payInvoice() {
 
 const unpayForm = useForm({});
 
-function unpayInvoice() {
-    if (!confirm('Cancelar o pagamento? As transações de "Pagamento de Fatura" serão excluídas e a fatura voltará a ficar em aberto.')) {
+async function unpayInvoice() {
+    if (!(await confirmDialog({ title: 'Cancelar pagamento', message: 'As transações de "Pagamento de Fatura" serão excluídas e a fatura voltará a ficar em aberto.', confirmLabel: 'Cancelar pagamento', danger: true }))) {
         return;
     }
 
@@ -419,14 +420,26 @@ function submitSplit() {
         });
 }
 
+const showReverseModal = ref(false);
+const reversing = ref(null);
+const reverseScope = ref('this');
+
 function toggleReversed(transaction) {
-    const scope = transaction.installment_total
-        ? prompt('Estornar apenas esta parcela, esta e as futuras, ou todas? (this / future / all)', 'this')
-        : 'this';
+    if (!transaction.installment_total) {
+        useForm({ scope: 'this' }).post(route('finance.installments.reverse', transaction.id), { preserveScroll: true });
+        return;
+    }
 
-    if (!scope) return;
+    reversing.value = transaction;
+    reverseScope.value = 'this';
+    showReverseModal.value = true;
+}
 
-    useForm({ scope }).post(route('finance.installments.reverse', transaction.id), { preserveScroll: true });
+function confirmReverse() {
+    useForm({ scope: reverseScope.value }).post(route('finance.installments.reverse', reversing.value.id), {
+        preserveScroll: true,
+        onSuccess: () => (showReverseModal.value = false),
+    });
 }
 
 function toggleReversedGroup(group) {
@@ -437,13 +450,13 @@ const showDeleteModal = ref(false);
 const deleting = ref(null);
 const deleteScope = ref('this');
 
-function destroyInstallment(transaction) {
+async function destroyInstallment(transaction) {
     deleting.value = transaction;
 
     if (!transaction.installment_total && !transaction.is_recurring && !transaction.split_group_id) {
         deleteScope.value = 'this';
 
-        if (confirm('Excluir este lançamento da fatura? Esta ação não pode ser desfeita.')) {
+        if (await confirmDialog({ title: 'Excluir lançamento', message: 'Excluir este lançamento da fatura? Esta ação não pode ser desfeita.', confirmLabel: 'Excluir', danger: true })) {
             useForm({ scope: 'this' }).delete(route('finance.installments.destroy', transaction.id), { preserveScroll: true });
         }
         return;
@@ -987,36 +1000,36 @@ const groupedByDay = computed(() => {
                                         </p>
                                         </div>
                                     </div>
-                                    <div class="flex items-center gap-3">
-                                        <span :class="transaction.reversed ? 'text-green-600' : 'text-gray-900'">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="mr-2" :class="transaction.reversed ? 'text-green-600' : 'text-gray-900'">
                                             {{ transaction.reversed ? '-' : '' }}{{ formatMoney(transaction.amount) }}
                                         </span>
                                         <template v-if="!transaction.isSplitGroup">
-                                            <button class="text-sm text-indigo-600 hover:text-indigo-900" @click="openEdit(transaction)">
-                                                Editar
+                                            <button class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-indigo-100 text-indigo-700 hover:bg-indigo-200" title="Editar" @click="openEdit(transaction)">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
                                             </button>
                                             <button
-                                                class="text-sm text-indigo-600 hover:text-indigo-900"
+                                                class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-sky-100 text-sky-700 hover:bg-sky-200" title="Dividir"
                                                 @click="openSplit(transaction)"
                                             >
-                                                Dividir
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" /></svg>
                                             </button>
-                                            <button class="text-sm text-amber-600 hover:text-amber-900" @click="toggleReversed(transaction)">
-                                                {{ transaction.reversed ? 'Desfazer estorno' : 'Estornar' }}
+                                            <button class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-amber-100 text-amber-700 hover:bg-amber-200" :title="transaction.reversed ? 'Desfazer estorno' : 'Estornar'" @click="toggleReversed(transaction)">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" /></svg>
                                             </button>
-                                            <button class="text-sm text-red-600 hover:text-red-900" @click="destroyInstallment(transaction)">
-                                                Excluir
+                                            <button class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-100 text-red-700 hover:bg-red-200" title="Excluir" @click="destroyInstallment(transaction)">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
                                             </button>
                                         </template>
                                         <template v-else>
-                                            <button class="text-sm text-indigo-600 hover:text-indigo-900" @click="openEdit(transaction)">
-                                                Editar
+                                            <button class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-indigo-100 text-indigo-700 hover:bg-indigo-200" title="Editar" @click="openEdit(transaction)">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
                                             </button>
-                                            <button class="text-sm text-amber-600 hover:text-amber-900" @click="toggleReversedGroup(transaction)">
-                                                {{ transaction.reversed ? 'Desfazer estorno' : 'Estornar' }}
+                                            <button class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-amber-100 text-amber-700 hover:bg-amber-200" :title="transaction.reversed ? 'Desfazer estorno' : 'Estornar'" @click="toggleReversedGroup(transaction)">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" /></svg>
                                             </button>
-                                            <button class="text-sm text-red-600 hover:text-red-900" @click="destroyGroup(transaction)">
-                                                Excluir
+                                            <button class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-100 text-red-700 hover:bg-red-200" title="Excluir" @click="destroyGroup(transaction)">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
                                             </button>
                                         </template>
                                     </div>
@@ -1406,6 +1419,47 @@ const groupedByDay = computed(() => {
                 <PrimaryButton :disabled="splitModalForm.processing || !splitModalTotalMatches">Dividir</PrimaryButton>
             </div>
         </form>
+    </Modal>
+
+    <Modal :show="showReverseModal" max-width="md" @close="showReverseModal = false">
+        <div class="p-6">
+            <h2 class="text-lg font-medium text-gray-900">
+                {{ reversing?.reversed ? 'Desfazer estorno' : 'Estornar parcela' }}
+            </h2>
+            <p class="mt-2 text-sm text-gray-600">Aplicar apenas a esta parcela, a esta e às futuras, ou a todas?</p>
+
+            <div class="mt-4 grid grid-cols-3 gap-2">
+                <button
+                    v-for="option in [
+                        { value: 'this', label: 'Só esta' },
+                        { value: 'future', label: 'Esta e as próximas' },
+                        { value: 'all', label: 'Todas' },
+                    ]"
+                    :key="option.value"
+                    type="button"
+                    class="rounded-md border px-3 py-2 text-sm font-medium"
+                    :class="
+                        reverseScope === option.value
+                            ? 'border-amber-600 bg-amber-600 text-white'
+                            : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+                    "
+                    @click="reverseScope = option.value"
+                >
+                    {{ option.label }}
+                </button>
+            </div>
+
+            <div class="mt-6 flex justify-end gap-3">
+                <SecondaryButton @click="showReverseModal = false">Cancelar</SecondaryButton>
+                <button
+                    type="button"
+                    class="rounded-md border border-transparent bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700"
+                    @click="confirmReverse"
+                >
+                    Confirmar
+                </button>
+            </div>
+        </div>
     </Modal>
 
     <Modal :show="showDeleteModal" max-width="md" @close="showDeleteModal = false">

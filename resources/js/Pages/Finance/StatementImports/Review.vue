@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import CategoryPickerModal from '@/Components/CategoryPickerModal.vue';
 import RowFieldModal from '@/Components/RowFieldModal.vue';
@@ -354,8 +355,8 @@ async function categorizeWithAi(onlyEmpty) {
     }
 }
 
-function restoreOriginal() {
-    if (confirm('Descartar os ajustes feitos e voltar à extração original?')) {
+async function restoreOriginal() {
+    if (await confirmDialog({ title: 'Voltar ao original', message: 'Descartar os ajustes feitos e voltar à extração original?', confirmLabel: 'Descartar', danger: true })) {
         rows.splice(0, rows.length, ...buildRows());
     }
 }
@@ -419,8 +420,8 @@ const errorList = computed(() => {
 
 const reextractForm = useForm({});
 
-function reextract() {
-    if (confirm('Descartar esta leitura e pedir para a IA ler o PDF novamente?')) {
+async function reextract() {
+    if (await confirmDialog({ title: 'Reler PDF', message: 'Descartar esta leitura e pedir para a IA ler o PDF novamente?', confirmLabel: 'Reler' })) {
         reextractForm.post(route('finance.statement-imports.reextract', props.statementImport.id));
     }
 }

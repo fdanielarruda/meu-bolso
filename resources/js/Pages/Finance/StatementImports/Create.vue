@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -44,8 +45,8 @@ const canSubmit = computed(
     () => form.institution_id && form.file && (form.kind === 'debit' || (form.credit_card_id && form.period_month)),
 );
 
-function discard(item) {
-    if (confirm(`Descartar a importação de "${item.filename}"? O arquivo e o rascunho serão apagados.`)) {
+async function discard(item) {
+    if (await confirmDialog({ title: 'Descartar importação', message: `Descartar a importação de "${item.filename}"? O arquivo e o rascunho serão apagados.`, confirmLabel: 'Descartar', danger: true })) {
         router.delete(route('finance.statement-imports.destroy', item.id), { preserveScroll: true });
     }
 }

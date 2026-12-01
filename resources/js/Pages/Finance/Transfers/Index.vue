@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import InputError from '@/Components/InputError.vue';
@@ -144,8 +145,8 @@ function closeModal() {
     form.clearErrors();
 }
 
-function destroy(transfer) {
-    if (confirm('Remover esta transferência?')) {
+async function destroy(transfer) {
+    if (await confirmDialog({ title: 'Remover transferência', message: 'Remover esta transferência?', confirmLabel: 'Remover', danger: true })) {
         useForm({}).delete(route('finance.transfers.destroy', transfer.id), { preserveScroll: true });
     }
 }

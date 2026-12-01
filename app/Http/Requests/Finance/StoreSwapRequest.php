@@ -36,4 +36,17 @@ class StoreSwapRequest extends FormRequest
             'is_movement_only' => ['nullable', 'boolean'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'person_a_id.different' => 'Escolha duas pessoas diferentes: uma troca acontece entre pessoas distintas.',
+            'person_a_id.required' => 'Selecione a Pessoa A.',
+            'person_b_id.required' => 'Selecione a Pessoa B.',
+            'institution_one_id.different' => 'Escolha bancos diferentes para o Banco 1 e o Banco 2.',
+        ];
+    }
 }

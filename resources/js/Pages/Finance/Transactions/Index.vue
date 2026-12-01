@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Checkbox from '@/Components/Checkbox.vue';
 import InputError from '@/Components/InputError.vue';
@@ -150,12 +151,12 @@ watch(
     }
 );
 
-function destroyTransaction(transaction) {
+async function destroyTransaction(transaction) {
     const message = transaction.transfer_id
         ? 'Remover esta transferência? Os dois lados (saída e entrada) serão removidos.'
         : 'Remover este lançamento?';
 
-    if (confirm(message)) {
+    if (await confirmDialog({ title: 'Remover lançamento', message, confirmLabel: 'Remover', danger: true })) {
         useForm({}).delete(route('finance.transactions.destroy', transaction.id), { preserveScroll: true });
     }
 }

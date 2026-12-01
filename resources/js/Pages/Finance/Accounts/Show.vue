@@ -1,4 +1,5 @@
 <script setup>
+import { confirmDialog } from '@/confirm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -37,8 +38,8 @@ function submit() {
     });
 }
 
-function destroyTransaction(transaction) {
-    if (confirm('Remover este lançamento?')) {
+async function destroyTransaction(transaction) {
+    if (await confirmDialog({ title: 'Remover lançamento', message: 'Remover este lançamento?', confirmLabel: 'Remover', danger: true })) {
         useForm({}).delete(route('finance.transactions.destroy', transaction.id), { preserveScroll: true });
     }
 }
