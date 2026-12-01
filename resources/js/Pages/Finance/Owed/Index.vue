@@ -49,6 +49,8 @@ const cardsTotal = computed(() =>
 const showReceiptModal = ref(false);
 const receiptItems = ref([]);
 const receiptTotal = ref('0.00');
+const receiptInvoicesTotal = ref('0.00');
+const receiptAlreadyPaid = ref(null);
 const receiptLoading = ref(false);
 const receiptContent = ref(null);
 const copyState = ref('idle');
@@ -56,6 +58,8 @@ const copyState = ref('idle');
 function openReceipt() {
     receiptItems.value = [];
     receiptTotal.value = '0.00';
+    receiptInvoicesTotal.value = '0.00';
+    receiptAlreadyPaid.value = null;
     receiptLoading.value = true;
     showReceiptModal.value = true;
 
@@ -64,6 +68,8 @@ function openReceipt() {
         .then((response) => {
             receiptItems.value = response.data.items;
             receiptTotal.value = response.data.total;
+            receiptInvoicesTotal.value = response.data.invoices_total;
+            receiptAlreadyPaid.value = response.data.already_paid;
         })
         .finally(() => (receiptLoading.value = false));
 }
@@ -226,6 +232,17 @@ async function copyAsImage() {
                                 Nada a mostrar para este filtro.
                             </li>
                         </ul>
+
+                        <div v-if="receiptAlreadyPaid" class="space-y-1.5 border-t pt-3 text-sm">
+                            <div class="flex items-center justify-between text-gray-700">
+                                <span>Faturas do mês</span>
+                                <span class="font-medium tabular-nums text-gray-900">{{ formatMoney(receiptInvoicesTotal) }}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-gray-700">
+                                <span>Já pago por você, a receber</span>
+                                <span class="font-medium tabular-nums text-gray-900">{{ formatMoney(receiptAlreadyPaid) }}</span>
+                            </div>
+                        </div>
 
                         <div class="flex items-center justify-between border-t pt-3">
                             <span class="text-sm font-semibold text-gray-900">Total geral</span>

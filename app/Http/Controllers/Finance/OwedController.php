@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\CreditCard;
 use App\Models\Person;
+use App\Models\Transaction;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -86,14 +87,18 @@ class OwedController extends Controller
         $monthStart = Carbon::parse($month.'-01')->startOfMonth();
         $personId = $request->integer('person_id') ?: null;
 
+        $listedInvoiceIds = [];
+
         $items = CreditCard::where('user_id', $request->user()->id)
             ->get()
-            ->flatMap(function (CreditCard $card) use ($monthStart, $personId) {
+            ->flatMap(function (CreditCard $card) use ($monthStart, $personId, &$listedInvoiceIds) {
                 $invoice = $card->invoices()->whereDate('reference_month', $monthStart->toDateString())->first();
 
                 if (! $invoice) {
                     return collect();
                 }
+
+                $listedInvoiceIds[] = $invoice->id;
 
                 $splitTotals = $invoice->transactions()
                     ->whereNotNull('split_group_id')
@@ -127,32 +132,35 @@ class OwedController extends Controller
             })
             ->values();
 
-        $accountsBalance = Account::whereNotIn('type', [AccountType::CreditCard, AccountType::Investment])
+        $accounts = Account::whereNotIn('type', [AccountType::CreditCard, AccountType::Investment])
             ->whereNull('archived_at')
             ->when($personId, fn ($q) => $q->where('person_id', $personId))
-            ->get()
-            ->reduce(fn ($carry, Account $account) => Money::add($carry, $account->balance()), '0.00');
+            ->get();
+
+        $accountsBalance = $accounts->reduce(fn ($carry, Account $account) => Money::add($carry, $account->balance()), '0.00');
+
+        // Payments of the invoices already listed above are left out of the
+        // balance: their purchases are on the list, so counting the payment
+        // that settled them too would charge the same money twice.
+        $listedPayments = $listedInvoiceIds === []
+            ? '0.00'
+            : (string) Transaction::whereIn('invoice_payment_id', $listedInvoiceIds)
+                ->whereIn('account_id', $accounts->pluck('id'))
+                ->sum('amount');
 
         // A negative account balance means the person owes money (they
         // spent from an account funded/owned by the user), so it flips to a
         // positive "owed to me" amount here — the inverse of how the
         // balance itself is displayed everywhere else in the app.
-        $accountsOwed = Money::sub('0.00', $accountsBalance);
+        $alreadyPaid = Money::sub(Money::sub('0.00', $accountsBalance), $listedPayments);
 
-        $accountItems = $accountsOwed !== '0.00'
-            ? collect([[
-                'description' => 'Débito em Conta Corrente',
-                'installment_number' => null,
-                'installment_total' => null,
-                'amount' => $accountsOwed,
-                'split_total' => null,
-            ]])
-            : collect();
+        $invoicesTotal = $items->reduce(fn ($carry, $item) => Money::add($carry, (string) $item['amount']), '0.00');
 
-        $items = $items->concat($accountItems)->values();
-
-        $total = $items->reduce(fn ($carry, $item) => Money::add($carry, (string) $item['amount']), '0.00');
-
-        return response()->json(['items' => $items, 'total' => $total]);
+        return response()->json([
+            'items' => $items,
+            'invoices_total' => $invoicesTotal,
+            'already_paid' => $alreadyPaid !== '0.00' ? $alreadyPaid : null,
+            'total' => Money::add($invoicesTotal, $alreadyPaid),
+        ]);
     }
 }
